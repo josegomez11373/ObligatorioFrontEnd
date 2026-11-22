@@ -26,7 +26,7 @@ else
                 @if (Auth.CanView(SigaModule.Establecimientos))
                 {
                     <NavLink href="/establecimientos"><span>⌂</span> Establecimientos</NavLink>
-                    <NavLink href="/potreros"><span>⛳</span> Potreros</NavLink>
+                    <NavLink href="/potreros"><span>⬚</span> Potreros</NavLink>
                     @if (Auth.CanView(SigaModule.Campanas))
                     {
                         <NavLink href="/campanas"><span>◌</span> Campañas</NavLink>
@@ -84,7 +84,7 @@ else
             </div>
         </aside>
 
-        <main class="page-content">
+        <main class="page-content" style="--section-index: '@IndiceSeccion'">
             @Body
         </main>
     </div>
@@ -108,6 +108,37 @@ else
             Navigation.NavigateTo("/login", replace: true);
         }
     }
+
+    /// <summary>
+    /// Folio editorial de la sección. Se expone como variable CSS en
+    /// <see cref="MainLayout"/> para que el encabezado lo muestre sin que
+    /// cada página tenga que declararlo.
+    /// </summary>
+    private string IndiceSeccion => Navigation.ToBaseRelativePath(Navigation.Uri)
+        .Split('?', '#')[0]
+        .Trim('/')
+        .ToLowerInvariant() switch
+    {
+        "" => "01",
+        "empresas" => "02",
+        "establecimientos" => "03",
+        "potreros" => "04",
+        "campanas" => "05",
+        "eventos" => "06",
+        "historial" => "07",
+        "tareas" => "08",
+        "cultivos" => "09",
+        "catalogos" => "10",
+        "tipos-evento" => "11",
+        "tipos-tarea" => "12",
+        "insumos" => "13",
+        "maquinaria" => "14",
+        "contratistas" => "15",
+        "reportes" => "16",
+        "usuarios" => "17",
+        "auditoria" => "18",
+        _ => "—"
+    };
 
     private async Task Logout()
     {
