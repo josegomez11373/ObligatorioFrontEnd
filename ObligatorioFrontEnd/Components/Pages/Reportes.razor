@@ -10,6 +10,13 @@
 @using ObligatorioFrontEnd.Api.Contratos
 @using ObligatorioFrontEnd.Models
 
+@*
+    Página: Reportes (/reportes)
+    Tablero analítico con doce reportes. Todos se calculan en el cliente
+    (CalculoReportes) a partir de los listados descargados; no existe /reportes en
+    la API. Los filtros se editan en un panel aparte (draft) y se aplican al salir.
+*@
+
 <PageTitle>Reportes | SIGA</PageTitle>
 
 <RoleGuard Module="SigaModule.Reportes">
@@ -37,6 +44,7 @@
 
     @if (HasAppliedFilters)
     {
+        @* Resumen de los filtros vigentes; cada chip se arma en ActiveFilterChips. *@
         <div class="report-filter-summary" aria-label="Filtros aplicados">
             <span class="report-filter-summary__label">Filtros activos</span>
             @foreach (var chip in ActiveFilterChips)
@@ -48,6 +56,7 @@
     }
 
     <section class="dashboard-grid" aria-label="Resumen del período">
+        @* Indicadores generales calculados con los filtros aplicados. *@
         <article><span class="status-icon">@Dashboard.Campanas</span><h2>Campañas</h2><p>@Dashboard.CampanasActivas activas · @Dashboard.CampanasCerradas cerradas.</p></article>
         <article><span class="status-icon">@Dashboard.Eventos</span><h2>Eventos</h2><p>@Dashboard.EventosRegistrados registrados · @Dashboard.EventosAnulados anulados.</p></article>
         <article><span class="status-icon">@Dashboard.Tareas</span><h2>Tareas</h2><p>@Dashboard.TareasPendientes pendientes · @Dashboard.TareasVerificadas verificadas.</p></article>
@@ -66,6 +75,7 @@
                 <span class="report-tabs-hint">Deslizá para ver más</span>
             </div>
             <nav class="report-tabs" role="tablist" aria-label="Elegir reporte">
+                @* Las pestañas se generan desde ReportTabs (catálogo único de reportes). *@
                 @foreach (var tab in ReportTabs)
                 {
                     <button type="button"
@@ -98,6 +108,7 @@
 
             @switch (activeReport)
             {
+                // Cada caso corresponde a una tabla del ReportDashboard ya calculado.
                 case "potrero":
                     @if (!Dashboard.LineaDeTiempo.Any())
                     {
@@ -355,6 +366,7 @@
 
     @if (filtersOpen)
     {
+        @* Panel de filtros: alcance jerárquico (empresa → establecimiento → potrero) y período. *@
         <div class="report-drawer-backdrop" @onclick="CloseFilters">
             <aside class="report-drawer"
                    role="dialog"
@@ -479,6 +491,7 @@
 </RoleGuard>
 
 @code {
+    /// Catálogo de reportes: id interno, numeración y textos de cabecera.
     private static readonly ReportTab[] ReportTabs =
     [
         new("potrero", "1", "Potrero", "Reporte 1", "Qué ocurrió en un potrero durante la campaña", "Cronología de eventos y tareas con su origen y costo."),
@@ -496,11 +509,13 @@
     ];
 
     private ReportDashboard Dashboard { get; set; } = new();
+    // Catálogos para los selectores de alcance.
     private IReadOnlyList<EmpresaDto> empresas = [];
     private IReadOnlyList<EstablecimientoDto> establecimientos = [];
     private IReadOnlyList<PotreroDto> potreros = [];
     private IReadOnlyList<CampanaDto> campanas = [];
     private FilterState draft = new();
+    // draft = lo que se edita; applied = lo que ya se está mostrando.
     private FilterState applied = new();
     private bool filtersOpen;
     private bool cargando;
@@ -511,6 +526,7 @@
 
     private int CurrentReportCount => activeReport switch
     {
+        // Cantidad de filas del reporte activo, para el contador de la cabecera.
         "potrero" => Dashboard.LineaDeTiempo.Count,
         "problemas" => Dashboard.ProblemasDetectados.Count,
         "autores" => Dashboard.EventosConAutor.Count,
@@ -532,6 +548,7 @@
     {
         get
         {
+            // Solo se muestran los filtros aplicados, resueltos a nombres legibles.
             var chips = new List<string>();
 
             if (ParseGuid(applied.Empresa) is Guid empresaId)
@@ -590,6 +607,7 @@
         .Where(item => !DraftEmpresaId.HasValue || item.EmpresaId == DraftEmpresaId);
 
     private IEnumerable<PotreroDto> PotrerosDisponibles => potreros
+        // Cascada: al elegir establecimiento se limita la lista de potreros.
         .Where(item => !DraftEstablecimientoId.HasValue || item.EstablecimientoId == DraftEstablecimientoId)
         .Where(item => !DraftEmpresaId.HasValue || item.EmpresaId == DraftEmpresaId);
 
@@ -598,6 +616,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        // Primero los catálogos (alimentan los selectores) y después el tablero.
         Notificador.Cambio += HandleChanged;
         await LoadCatalogsAsync();
         await ActualizarAsync();
@@ -605,6 +624,7 @@
 
     private async Task LoadCatalogsAsync()
     {
+        // Se incluyen inactivos para poder filtrar por registros históricos.
         try
         {
             empresas = await EmpresaService.GetAllAsync(includeInactive: true);
@@ -634,6 +654,7 @@
 
     private async Task ApplyFilters()
     {
+        // Confirmar: lo editado pasa a ser el filtro vigente y se recalculan las tablas.
         applied = draft.Clone();
         filtersOpen = false;
         await ActualizarAsync();
@@ -686,6 +707,7 @@
 
         try
         {
+            // El servicio descarga los listados y delega la agregación en CalculoReportes.
             Dashboard = await ReportService.BuildAsync(new ReportFilter
             {
                 EmpresaId = ParseGuid(applied.Empresa),

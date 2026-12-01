@@ -4,6 +4,13 @@
 @inject IContextoEmpresa Contexto
 @inject NavigationManager Navigation
 
+@*
+    Layout principal de la aplicación autenticada.
+    Contiene la navegación lateral (oculta módulos sin permiso), el selector de
+    empresa activa, el resumen del usuario y el contenedor de cada página.
+    Sin sesión redirige a /login.
+*@
+
 @if (Auth.CurrentUser is null)
 {
     <main class="auth-redirect" aria-live="polite">Redirigiendo al inicio de sesión...</main>
@@ -18,6 +25,7 @@ else
             </a>
 
             <nav class="main-nav" aria-label="Navegación principal">
+                @* Cada enlace se muestra solo si el rol puede ver ese módulo. *@
                 <NavLink href="/" Match="NavLinkMatch.All"><span>▦</span> Resumen</NavLink>
                 @if (Auth.CanView(SigaModule.Empresas))
                 {

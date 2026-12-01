@@ -9,6 +9,12 @@
 
 @using ObligatorioFrontEnd.Api.Contratos
 
+@*
+    Página: Establecimientos (/establecimientos y /establecimientos/{editId})
+    Agrupa los campos de una empresa. Solo se muestran y crean establecimientos
+    de la empresa activa; la baja es lógica y conserva historial.
+*@
+
 <PageTitle>Establecimientos | SIGA</PageTitle>
 
 <RoleGuard Module="SigaModule.Establecimientos">
@@ -31,6 +37,7 @@
 
     <section class="card">
         <h2>Establecimientos (@(establecimientos?.Count ?? 0))</h2>
+        @* Listado acotado a la empresa activa. *@
         @if (cargando && establecimientos is null)
         {
             <p>Cargando...</p>
@@ -71,6 +78,7 @@
     </section>
     @if (CanManage)
     {
+        @* La empresa del formulario es la activa y no se puede cambiar. *@
         <SidePanel IsOpen="formOpen" Title="@(editModel.Id == Guid.Empty ? "Crear establecimiento" : "Editar establecimiento")" OnClose="Cancel">
             <EstablecimientoForm Model="editModel" Empresas="EmpresasForm" OnValidSubmit="HandleFormSubmit" OnCancel="Cancel" />
             @if (!string.IsNullOrWhiteSpace(formError))
@@ -115,6 +123,7 @@
 
         try
         {
+            // Filtro en cliente: la API devuelve todos los establecimientos visibles.
             var lista = await EstablecimientoService.GetAllAsync(incluirInactivos: true);
             var activa = Contexto.EmpresaActivaId;
             establecimientos = activa is Guid empresaId
@@ -133,6 +142,7 @@
 
     private async Task LoadEditAsync()
     {
+        // El panel refleja la ruta; sin id se cierra salvo un alta en curso.
         if (editId is not Guid id)
         {
             // Al abrir un alta navegamos a la ruta base; conservamos el formulario.

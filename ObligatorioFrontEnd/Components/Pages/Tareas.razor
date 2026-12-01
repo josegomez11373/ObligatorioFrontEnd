@@ -14,6 +14,13 @@
 
 @using ObligatorioFrontEnd.Api.Contratos
 
+@*
+    Página: Tareas (/tareas)
+    Ciclo de vida completo de una tarea sobre una campaña/potrero:
+    crear → asignar ejecutor → registrar recursos y resultado → verificar → anular.
+    Cada acción se muestra solo si el rol la permite; la API vuelve a validar.
+*@
+
 <PageTitle>Tareas | SIGA</PageTitle>
 
 <RoleGuard Module="SigaModule.Tareas">
@@ -37,6 +44,7 @@
     <section class="card">
         <h2>Tareas</h2>
 
+        @* Filtros en cliente por descripción, potrero, ejecutor y estado. *@
         <div class="filter-row">
             <div class="form-field compact-field">
                 <label for="buscar-tarea">Buscar</label>
@@ -74,7 +82,7 @@
                         <tr class="@(tarea.Estado == EstadoTarea.Anulada ? "row-muted" : null)">
                             <td>@(tarea.TipoTareaNombre ?? "—")</td>
                             <td>@tarea.Descripcion</td>
-                            <td>@ContextoTexto(tarea.CampanaPotreroId)</td>
+                            <td>@ContextoTexto(tarea)</td>
                             <td>@(tarea.FechaPlanificada?.ToString("dd/MM/yyyy") ?? "—")</td>
                             <td>@ExecutorName(tarea)</td>
                             <td>@tarea.Recursos.Count</td>
@@ -96,6 +104,7 @@
 
     @if (CanCreate)
     {
+        @* Alta/edición: campaña-potrero, tipo, evento opcional y fecha planificada. *@
         <SidePanel IsOpen="formOpen" Title="@(model.Id == Guid.Empty ? "Crear tarea" : "Editar tarea")" OnClose="Cancel">
             <EditForm Model="model" OnValidSubmit="Save">
                 <DataAnnotationsValidator />
@@ -161,11 +170,12 @@
 
     @if (selected is not null)
     {
+        @* Detalle: encabezado con estado y luego un bloque por acción disponible. *@
         <section class="card">
             <div class="card-header">
                 <div>
                     <h2>@selected.Descripcion</h2>
-                    <p class="muted">@(selected.TipoTareaNombre ?? "—") · @ContextoTexto(selected.CampanaPotreroId) · @(selected.FechaPlanificada?.ToString("dd/MM/yyyy") ?? "—")</p>
+                    <p class="muted">@(selected.TipoTareaNombre ?? "—") · @ContextoTexto(selected) · @(selected.FechaPlanificada?.ToString("dd/MM/yyyy") ?? "—")</p>
                     <p class="muted">Estado: <strong>@selected.Estado</strong> · Ejecutor: @ExecutorName(selected) · Costo: @((selected.Costo ?? 0).ToString("C"))</p>
                     @if (selected.FechaRealizacion is DateTime realizada)
                     {
@@ -210,8 +220,9 @@
                 </table>
             }
 
-            @if (CanAssign && selected.Estado is EstadoTarea.Planificada or EstadoTarea.Asignada)
+            @if (CanPickExecutor && selected.Estado is EstadoTarea.Planificada or EstadoTarea.Asignada)
             {
+                @* Asignación a un operario de la empresa o a un contratista activo. *@
                 <div class="inline-confirm">
                     <h3>Asignación</h3>
                     <div class="filter-row">
@@ -232,58 +243,69 @@
                 </div>
             }
 
+            @if (CanAssign && !CanPickExecutor &&
+                 (selected.Estado is EstadoTarea.Planificada or EstadoTarea.Asignada))
+            {
+                @* El Ingeniero puede asignar, pero no consultar los listados de ejecutores. *@
+                <p class="field-help">La asignación de ejecutores la realiza un administrador de empresa.</p>
+            }
+
             @if (CanExecute && selected.Estado is EstadoTarea.Asignada)
             {
-                <div class="inline-confirm">
-                    <h3>Agregar recurso</h3>
-                    <div class="filter-row">
-                        <div class="form-field compact-field">
-                            <label for="recurso-tipo">Tipo</label>
-                            <select id="recurso-tipo" @bind="recursoTipo">
-                                <option value="@TipoRecursoTarea.Insumo">Insumo</option>
-                                <option value="@TipoRecursoTarea.Maquinaria">Maquinaria</option>
-                            </select>
+                @* El ejecutor agrega insumos/maquinaria; se envían al marcar realizada. *@
+                @if (CanRegisterResources)
+                {
+                    <div class="inline-confirm">
+                        <h3>Agregar recurso</h3>
+                        <div class="filter-row">
+                            <div class="form-field compact-field">
+                                <label for="recurso-tipo">Tipo</label>
+                                <select id="recurso-tipo" @bind="recursoTipo">
+                                    <option value="@TipoRecursoTarea.Insumo">Insumo</option>
+                                    <option value="@TipoRecursoTarea.Maquinaria">Maquinaria</option>
+                                </select>
+                            </div>
+                            <div class="form-field compact-field">
+                                <label for="recurso">Recurso</label>
+                                <select id="recurso" @bind="recursoId">
+                                    <option value="@Guid.Empty">Seleccioná...</option>
+                                    @foreach (var recurso in RecursosDisponibles)
+                                    {
+                                        <option value="@recurso.Id">@recurso.Nombre</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="form-field compact-field">
+                                <label for="recurso-cantidad">Cantidad</label>
+                                <input id="recurso-cantidad" type="number" min="0.01" step="0.01" @bind="recursoCantidad" />
+                            </div>
                         </div>
-                        <div class="form-field compact-field">
-                            <label for="recurso">Recurso</label>
-                            <select id="recurso" @bind="recursoId">
-                                <option value="@Guid.Empty">Seleccioná...</option>
-                                @foreach (var recurso in RecursosDisponibles)
-                                {
-                                    <option value="@recurso.Id">@recurso.Nombre</option>
-                                }
-                            </select>
+                        <div class="form-actions">
+                            <button @onclick="AddResource">Agregar a la realización</button>
                         </div>
-                        <div class="form-field compact-field">
-                            <label for="recurso-cantidad">Cantidad</label>
-                            <input id="recurso-cantidad" type="number" min="0.01" step="0.01" @bind="recursoCantidad" />
-                        </div>
-                    </div>
-                    <div class="form-actions">
-                        <button @onclick="AddResource">Agregar a la realización</button>
-                    </div>
 
-                    @if (recursosPendientes.Count > 0)
-                    {
-                        <p class="field-help">Se registrarán al marcar la tarea como realizada.</p>
-                        <table class="table">
-                            <thead><tr><th>Tipo</th><th>Recurso</th><th>Cantidad</th><th></th></tr></thead>
-                            <tbody>
-                                @foreach (var recurso in recursosPendientes)
-                                {
-                                    <tr>
-                                        <td>@recurso.Tipo</td>
-                                        <td>@RecursoNombre(recurso)</td>
-                                        <td>@recurso.Cantidad.ToString("G")</td>
-                                        <td class="actions">
-                                            <button class="destructive" @onclick="() => RemovePending(recurso)">Quitar</button>
-                                        </td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    }
-                </div>
+                        @if (recursosPendientes.Count > 0)
+                        {
+                            <p class="field-help">Se registrarán al marcar la tarea como realizada.</p>
+                            <table class="table">
+                                <thead><tr><th>Tipo</th><th>Recurso</th><th>Cantidad</th><th></th></tr></thead>
+                                <tbody>
+                                    @foreach (var recurso in recursosPendientes)
+                                    {
+                                        <tr>
+                                            <td>@recurso.Tipo</td>
+                                            <td>@RecursoNombre(recurso)</td>
+                                            <td>@recurso.Cantidad.ToString("G")</td>
+                                            <td class="actions">
+                                                <button class="destructive" @onclick="() => RemovePending(recurso)">Quitar</button>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        }
+                    </div>
+                }
 
                 <div class="inline-confirm">
                     <h3>Marcar como realizada</h3>
@@ -313,6 +335,7 @@
 
             @if (CanVerify && selected.Estado == EstadoTarea.Realizada)
             {
+                @* Verificación: confirma si el problema se resolvió y deja fecha. *@
                 <div class="inline-confirm">
                     <h3>Verificar tarea</h3>
                     <label class="checkbox-item"><input type="checkbox" @bind="solucionoProblemaVerificacion" /> ¿Solucionó el problema?</label>
@@ -328,6 +351,7 @@
 
             @if (CanAnular && selected.Estado != EstadoTarea.Anulada)
             {
+                @* Anulación lógica con motivo obligatorio; se conserva la trazabilidad. *@
                 <div class="inline-confirm">
                     <h3>Anular tarea</h3>
                     <input @bind="motivoAnulacion" placeholder="Motivo de anulación" />
@@ -341,6 +365,7 @@
 </RoleGuard>
 
 @code {
+    // Datos descargados: tareas y catálogos necesarios para formularios y filtros.
     private IReadOnlyList<TareaDto> tareas = [];
     private IReadOnlyList<TipoTareaDto> tiposTarea = [];
     private IReadOnlyList<CampanaDto> campanas = [];
@@ -359,12 +384,14 @@
     private string filterEstado = string.Empty;
 
     private string executorKey = string.Empty;
+    // Recursos que se acumulan en el detalle y se confirman al realizar la tarea.
     private TipoRecursoTarea recursoTipo = TipoRecursoTarea.Insumo;
     private Guid recursoId = Guid.Empty;
     private decimal recursoCantidad = 1;
     private readonly List<RecursoUtilizadoDto> recursosPendientes = [];
 
     private string resultado = string.Empty;
+    // Datos de realización y verificación; se reinician al elegir otra tarea.
     private DateTime? fechaRealizacion;
     private bool? solucionoProblemaRealizacion;
     private bool solucionoProblemaVerificacion = true;
@@ -372,16 +399,37 @@
     private string motivoAnulacion = string.Empty;
 
     private UserRole? CurrentRole => Auth.CurrentUser?.Role;
+    // Cada bandera consulta la matriz central de permisos para habilitar acciones.
     private bool CanCreate => CurrentRole is { } role && Permissions.CanCreateTarea(role);
     private bool CanAssign => CurrentRole is { } role && Permissions.CanAssignTarea(role);
     private bool CanExecute => CurrentRole is { } role && Permissions.CanExecuteTarea(role);
     private bool CanVerify => CurrentRole is { } role && Permissions.CanVerifyTarea(role);
     private bool CanAnular => CurrentRole is { } role && Permissions.CanAnularTarea(role);
 
+    // La API aplica permisos por módulo a cada catálogo. La página solo pide
+    // los que el rol puede consultar para no cortar la carga con un 403.
+    private bool CanViewCatalogos => Auth.CanView(SigaModule.Catalogos);
+    private bool CanViewCampanas => Auth.CanView(SigaModule.Campanas);
+    private bool CanViewEventos => Auth.CanView(SigaModule.Eventos);
+    private bool CanViewUsuarios => Auth.CanView(SigaModule.Usuarios);
+
+    private bool CanViewRecursos => CurrentRole is { } role
+        && (role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa or UserRole.IngenieroAgronomo);
+
+    private bool CanViewContratistas => CurrentRole is { } role
+        && (role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa);
+
+    // Asignar exige elegir entre operarios y contratistas, listados que solo
+    // consultan los administradores.
+    private bool CanPickExecutor => CanAssign && CanViewUsuarios && CanViewContratistas;
+
+    // El bloque de recursos depende de insumos y maquinaria.
+    private bool CanRegisterResources => CanExecute && CanViewRecursos;
+
     private IEnumerable<TareaDto> Filtered => tareas.Where(tarea =>
         (string.IsNullOrWhiteSpace(search) ||
          (tarea.Descripcion?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false) ||
-         ContextoTexto(tarea.CampanaPotreroId).Contains(search, StringComparison.OrdinalIgnoreCase) ||
+         ContextoTexto(tarea).Contains(search, StringComparison.OrdinalIgnoreCase) ||
          ExecutorName(tarea).Contains(search, StringComparison.OrdinalIgnoreCase)) &&
         (string.IsNullOrWhiteSpace(filterEstado) || tarea.Estado.ToString() == filterEstado));
 
@@ -427,6 +475,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        // Suscripción al bus de cambios: cualquier módulo relacionado refresca la lista.
         Notificador.Cambio += HandleChanged;
         await LoadAsync();
     }
@@ -437,14 +486,41 @@
 
         try
         {
+            // La lista de tareas es común a todos los roles con acceso al módulo.
             tareas = await TareaService.GetAllAsync(incluirAnuladas: true);
-            tiposTarea = await TipoTareaService.GetAllAsync(incluirInactivos: true);
-            campanas = await CampanaService.GetAllAsync(incluirAnuladas: false);
-            eventos = await EventoService.GetAllAsync(incluirAnulados: false);
-            insumos = await InsumoService.GetAllAsync(incluirInactivos: true);
-            maquinarias = await MaquinariaService.GetAllAsync(incluirInactivos: true);
-            usuarios = await UserService.GetAllAsync(incluirInactivos: false);
-            contratistas = await ContratistaService.GetAllAsync(incluirInactivos: false);
+
+            // Cada catálogo se pide solo si el rol puede verlo. Así el Ingeniero
+            // no recibe el 403 de Usuarios/Contratistas al abrir la página.
+            if (CanViewCatalogos)
+            {
+                tiposTarea = await TipoTareaService.GetAllAsync(incluirInactivos: true);
+            }
+
+            if (CanViewCampanas)
+            {
+                campanas = await CampanaService.GetAllAsync(incluirAnuladas: false);
+            }
+
+            if (CanViewEventos)
+            {
+                eventos = await EventoService.GetAllAsync(incluirAnulados: false);
+            }
+
+            if (CanViewRecursos)
+            {
+                insumos = await InsumoService.GetAllAsync(incluirInactivos: true);
+                maquinarias = await MaquinariaService.GetAllAsync(incluirInactivos: true);
+            }
+
+            if (CanViewUsuarios)
+            {
+                usuarios = await UserService.GetAllAsync(incluirInactivos: false);
+            }
+
+            if (CanViewContratistas)
+            {
+                contratistas = await ContratistaService.GetAllAsync(incluirInactivos: false);
+            }
 
             if (selected is not null)
             {
@@ -524,6 +600,7 @@
 
         try
         {
+            // Alta: la empresa activa define el alcance; el evento es opcional.
             if (model.Id == Guid.Empty)
             {
                 await TareaService.CreateAsync(new CrearTareaDto
@@ -563,6 +640,7 @@
 
     private void SelectTask(Guid id)
     {
+        // Al cambiar de tarea se limpian todos los borradores de acciones.
         selected = tareas.FirstOrDefault(tarea => tarea.Id == id);
         pageError = null;
         executorKey = string.Empty;
@@ -600,6 +678,7 @@
 
         try
         {
+            // executorKey tiene el formato "Tipo:Guid" y se valida antes de llamar a la API.
             var parts = executorKey.Split(':');
             if (parts.Length != 2 ||
                 !Enum.TryParse<TipoEjecutorTarea>(parts[0], out var tipo) ||
@@ -683,6 +762,7 @@
 
         try
         {
+            // La realización exige resultado; los recursos pendientes viajan en el mismo DTO.
             if (string.IsNullOrWhiteSpace(resultado))
             {
                 throw new InvalidOperationException("Ingresá el resultado de la tarea.");
@@ -743,6 +823,7 @@
 
         try
         {
+            // El motivo es obligatorio: la tarea queda anulada, no eliminada.
             if (string.IsNullOrWhiteSpace(motivoAnulacion))
             {
                 throw new InvalidOperationException("Ingresá el motivo de anulación.");
@@ -766,18 +847,21 @@
     private static string ExecutorName(TareaDto tarea) =>
         tarea.EjecutorId is null ? "Sin asignar" : tarea.EjecutorNombre ?? "—";
 
-    private string ContextoTexto(Guid assignmentId)
+    private string ContextoTexto(TareaDto tarea)
     {
+        // El potrero viene resuelto en la tarea; si la campaña está cargada,
+        // se muestra también su nombre. Los roles sin acceso a Campañas
+        // igual ven el potrero.
         foreach (var campana in campanas)
         {
-            var potrero = campana.Potreros.FirstOrDefault(item => item.Id == assignmentId);
+            var potrero = campana.Potreros.FirstOrDefault(item => item.Id == tarea.CampanaPotreroId);
             if (potrero is not null)
             {
                 return $"{campana.Nombre} · {potrero.PotreroNombre}";
             }
         }
 
-        return "—";
+        return string.IsNullOrWhiteSpace(tarea.PotreroNombre) ? "—" : tarea.PotreroNombre;
     }
 
     public void Dispose() => Notificador.Cambio -= HandleChanged;

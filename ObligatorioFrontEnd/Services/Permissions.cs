@@ -31,7 +31,7 @@ public static class Permissions
         SigaModule.Potreros => role is not UserRole.Contratista,
         SigaModule.Campanas => role is not UserRole.Contratista,
         SigaModule.Eventos => role is not UserRole.Contratista,
-        SigaModule.Tareas => true,
+        SigaModule.Tareas => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa,
         SigaModule.Historial => true,
         SigaModule.Catalogos => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa or UserRole.IngenieroAgronomo,
         SigaModule.Reportes => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa or UserRole.IngenieroAgronomo,

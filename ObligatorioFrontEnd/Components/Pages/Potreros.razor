@@ -10,6 +10,12 @@
 
 @using ObligatorioFrontEnd.Api.Contratos
 
+@*
+    Página: Potreros (/potreros y /potreros/{editId})
+    Superficie física dentro de un establecimiento. Es el nivel al que se asocian
+    las asignaciones de campaña, eventos y tareas. La baja es lógica.
+*@
+
 <PageTitle>Potreros | SIGA</PageTitle>
 
 <RoleGuard Module="SigaModule.Potreros">
@@ -32,6 +38,7 @@
 
     <section class="card">
         <h2>Potreros (@(potreros?.Count ?? 0))</h2>
+        @* Listado acotado a la empresa activa. *@
         @if (cargando && potreros is null)
         {
             <p>Cargando...</p>
@@ -72,6 +79,7 @@
     </section>
     @if (CanManage)
     {
+        @* Establecimiento y potrero pertenecen a la empresa activa. *@
         <SidePanel IsOpen="formOpen" Title="@(editModel.Id == Guid.Empty ? "Crear potrero" : "Editar potrero")" OnClose="Cancel">
             <PotreroForm Model="editModel" Establecimientos="EstablecimientosForm" OnValidSubmit="HandleFormSubmit" OnCancel="Cancel" />
             @if (!string.IsNullOrWhiteSpace(formError))
@@ -116,6 +124,7 @@
 
         try
         {
+            // Potreros y establecimientos en paralelo; luego se filtra por empresa activa.
             var potrerosTask = PotreroService.GetAllAsync(incluirInactivos: true);
             var establecimientosTask = EstablecimientoService.GetAllAsync(incluirInactivos: true);
             await Task.WhenAll(potrerosTask, establecimientosTask);
@@ -143,6 +152,7 @@
 
     private async Task LoadEditAsync()
     {
+        // El panel sigue a la ruta: /potreros/{id} abre la edición de ese potrero.
         if (editId is not Guid id)
         {
             if (formOpen && editModel.Id == Guid.Empty)

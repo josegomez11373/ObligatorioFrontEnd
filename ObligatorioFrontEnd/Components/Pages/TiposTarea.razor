@@ -7,6 +7,12 @@
 
 @using ObligatorioFrontEnd.Api.Contratos
 
+@*
+    Página: Tipos de tarea (/tipos-tarea)
+    Catálogo de operaciones planificables (siembra, fumigación, cosecha, etc.).
+    Se usa al crear tareas y en los reportes por tipo.
+*@
+
 <PageTitle>Tipos de tarea | SIGA</PageTitle>
 
 <RoleGuard Module="SigaModule.Catalogos">
@@ -33,6 +39,7 @@
             <h2>Tipos (@items.Count)</h2>
         </div>
 
+        @* Catálogo de la empresa activa, incluidos los desactivados. *@
         @if (cargando && items.Count == 0)
         {
             <p>Cargando...</p>
@@ -72,6 +79,7 @@
     </section>
     @if (CanManage)
     {
+        @* Alta/edición de nombres usados al planificar tareas. *@
         <SidePanel IsOpen="formOpen" Title="@(editingId is not null ? "Editar tipo de tarea" : "Nuevo tipo de tarea")" OnClose="Reset">
             <EditForm Model="model" OnValidSubmit="Save">
                 <DataAnnotationsValidator />
@@ -117,6 +125,7 @@
 
         try
         {
+            // Filtro por empresa activa en cliente.
             var lista = await Service.GetAllAsync(incluirInactivos: true);
             var activa = Contexto.EmpresaActivaId;
             items = activa is Guid empresaId
@@ -168,6 +177,7 @@
 
         try
         {
+            // Alta en la empresa activa o edición con control de versión.
             if (editingId is Guid id)
             {
                 var actualizado = await Service.UpdateAsync(new ActualizarTipoTareaDto

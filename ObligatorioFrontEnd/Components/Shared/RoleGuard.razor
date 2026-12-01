@@ -1,6 +1,12 @@
 @inject IAuthService Auth
 @inject NavigationManager Navigation
 
+@*
+    Guarda de permisos reutilizable: envuelve el contenido de una página o bloque
+    y solo lo renderiza si el usuario puede ver el módulo indicado.
+    Si no tiene permiso, redirige al resumen para no exponer la pantalla.
+*@
+
 @if (IsAllowed)
 {
     @ChildContent

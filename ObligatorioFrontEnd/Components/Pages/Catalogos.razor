@@ -1,5 +1,11 @@
 @page "/catalogos"
 
+@*
+    Página: Catálogos (/catalogos)
+    Punto de entrada a los maestros reutilizados en campañas, eventos y tareas:
+    cultivos, tipos de evento, tipos de tarea, insumos, maquinaria y contratistas.
+*@
+
 <PageTitle>Catálogos | SIGA</PageTitle>
 <RoleGuard Module="SigaModule.Catalogos">
     <section class="page-header">
@@ -10,6 +16,7 @@
         </div>
     </section>
     <section class="dashboard-grid catalog-grid" aria-label="Secciones de catálogos">
+        @* Cada tarjeta es un acceso directo a la página de gestión del catálogo. *@
         <a class="card catalog-link" href="/cultivos"><span class="eyebrow">Producción</span><h2>Cultivos</h2><p>Especies y variedades disponibles.</p><span class="catalog-link__action">Gestionar <span aria-hidden="true">→</span></span></a>
         <a class="card catalog-link" href="/tipos-evento"><span class="eyebrow">Campo</span><h2>Tipos de evento</h2><p>Clasificación de observaciones de campo.</p><span class="catalog-link__action">Gestionar <span aria-hidden="true">→</span></span></a>
         <a class="card catalog-link" href="/tipos-tarea"><span class="eyebrow">Operaciones</span><h2>Tipos de tarea</h2><p>Operaciones planificables.</p><span class="catalog-link__action">Gestionar <span aria-hidden="true">→</span></span></a>

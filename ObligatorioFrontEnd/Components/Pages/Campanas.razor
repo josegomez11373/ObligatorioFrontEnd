@@ -14,6 +14,13 @@
 @using ObligatorioFrontEnd.Api.Contratos
 @using ObligatorioFrontEnd.Models
 
+@*
+    Página: Campañas (/campanas y /campanas/{editId})
+    Lista las campañas de la empresa activa y permite crear, editar y cerrar.
+    El formulario se abre por ruta (editId) para que el enlace sea compartible y
+    sobreviva a una recarga. Cerrar una campaña conserva todo su historial.
+*@
+
 <PageTitle>Campañas | SIGA</PageTitle>
 
 <RoleGuard Module="SigaModule.Campanas">
@@ -36,6 +43,7 @@
 
     <section class="card">
         <h2>Campañas (@(campanas?.Count ?? 0))</h2>
+        @* Tabla de campañas: las cerradas/anuladas se atenúan para conservar contexto. *@
         @if (cargando && campanas is null)
         {
             <p>Cargando...</p>
@@ -78,6 +86,7 @@
 
         @if (campanaCerrar is not null)
         {
+            @* Confirmación en línea: el cierre es lógico, no se borra nada. *@
             <div class="inline-confirm">
                 <p><strong>Cerrar campaña</strong> — se conserva el historial de la campaña y sus potreros.</p>
                 <div class="form-actions">
@@ -89,6 +98,7 @@
     </section>
     @if (CanManage)
     {
+        @* Alta/edición en panel lateral; el formulario vive en CampanaForm.razor. *@
         <SidePanel IsOpen="formOpen" Title="@(editModel.Id == Guid.Empty ? "Crear campaña" : "Editar campaña")" OnClose="Cancel">
             <CampanaForm Model="editModel"
                          Empresas="EmpresasForm"
@@ -106,6 +116,7 @@
 </RoleGuard>
 
 @code {
+    // Estado de la pantalla: listas descargadas y formulario de edición.
     private IReadOnlyList<CampanaDto>? campanas;
     private IReadOnlyList<CultivoDto> cultivos = [];
     private IReadOnlyList<PotreroDto> potreros = [];
@@ -120,6 +131,7 @@
     [Parameter]
     public Guid? editId { get; set; }
 
+    // Solo administradores (general/empresa) e ingenieros pueden modificar campañas.
     private bool CanManage => Auth.CanManage(SigaModule.Campanas);
 
     private IReadOnlyList<EmpresaDto> EmpresasForm =>
@@ -146,6 +158,7 @@
 
         try
         {
+            // Las tres listas se piden en paralelo y luego se filtran por empresa activa.
             var campanasTask = CampanaService.GetAllAsync(incluirAnuladas: true);
             var cultivosTask = CultivoService.GetAllAsync(incluirInactivos: true);
             var potrerosTask = PotreroService.GetAllAsync(incluirInactivos: true);
@@ -180,6 +193,7 @@
 
     private async Task LoadEditAsync()
     {
+        // Sin editId se cierra el panel, salvo que haya un alta en curso.
         if (editId is not Guid id)
         {
             if (formOpen && editModel.Id == Guid.Empty)
@@ -213,6 +227,7 @@
 
             editModel = new CampanaEditModel
             {
+                // Los potreros se precargan desde las asignaciones de la campaña.
                 Id = campana.Id,
                 EmpresaId = campana.EmpresaId,
                 Nombre = campana.Nombre,
@@ -232,6 +247,7 @@
 
     private void HandleChanged(string modulo)
     {
+        // Recarga reactiva cuando otro módulo (o la empresa activa) cambia.
         if (modulo != ModulosDatos.Campanas &&
             modulo != ModulosDatos.Cultivos &&
             modulo != ModulosDatos.Potreros &&
@@ -274,6 +290,7 @@
 
         try
         {
+            // Id vacío = alta; cualquier otro valor = actualización con control de versión.
             if (model.Id == Guid.Empty)
             {
                 var empresaId = Contexto.EmpresaActivaId
@@ -337,6 +354,7 @@
 
         try
         {
+            // El cierre reutiliza la actualización: estado Cerrada y fecha de fin.
             var cerrada = await CampanaService.UpdateAsync(new ActualizarCampanaDto
             {
                 Id = campana.Id,

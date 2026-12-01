@@ -289,7 +289,7 @@ h1:focus,h2:focus,h3:focus { outline:none; }
 .mapa-popup strong { color:var(--forest); }
 .mapa-popup p { color:var(--muted); font-size:.8rem; margin:0; }
 .mapa-popup a { font-size:.78rem; font-weight:700; }
-.leaflet-container { font-family:inherit; }
+.mapa-canvas.leaflet-container { font-family:inherit; background:var(--map-canvas); }
 /* Mini-mapa dentro del formulario de evento */
 .evento-mapa { display:grid; gap:.6rem; margin:0 0 1.15rem; }
 .evento-mapa__encabezado { align-items:baseline; display:flex; flex-wrap:wrap; gap:.4rem .75rem; justify-content:space-between; }

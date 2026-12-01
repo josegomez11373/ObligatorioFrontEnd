@@ -8,6 +8,12 @@
 
 @using ObligatorioFrontEnd.Api.Contratos
 
+@*
+    Página: Contratistas (/contratistas)
+    Catálogo de servicios externos. Cada contratista puede vincularse a un usuario
+    con rol Contratista para que ese usuario vea únicamente las tareas asignadas.
+*@
+
 <PageTitle>Contratistas | SIGA</PageTitle>
 
 <RoleGuard Module="SigaModule.Catalogos">
@@ -34,6 +40,7 @@
             <h2>Contratistas (@items.Count)</h2>
         </div>
 
+        @* Listado de la empresa activa con el usuario vinculado, si existe. *@
         @if (cargando && items.Count == 0)
         {
             <p>Cargando...</p>
@@ -74,6 +81,7 @@
     </section>
     @if (CanManage)
     {
+        @* Solo se ofrecen usuarios Contratista activos que aún no estén vinculados. *@
         <SidePanel IsOpen="formOpen" Title="@(editing ? "Editar contratista" : "Nuevo contratista")" OnClose="Reset">
             <EditForm Model="model" OnValidSubmit="Save">
                 <DataAnnotationsValidator />
@@ -125,6 +133,7 @@
     private bool CanManage => Auth.CanManage(SigaModule.Catalogos);
 
     private IEnumerable<UsuarioDto> UsuariosDisponibles => usuarios
+        // Se excluye el usuario ya vinculado a otro contratista.
         .Where(usuario => usuario.Rol == RolApi.Contratista && usuario.Activo)
         .Where(usuario => !items.Any(contratista =>
             contratista.UsuarioId == usuario.Id && contratista.Id != (editingId ?? Guid.Empty)));
@@ -141,6 +150,8 @@
 
         try
         {
+            // Contratistas y usuarios se cargan por separado: si fallan los usuarios,
+            // el catálogo sigue visible y solo se pierde el vínculo en el formulario.
             var lista = await Service.GetAllAsync(incluirInactivos: true);
             var activa = Contexto.EmpresaActivaId;
             items = activa is Guid empresaId
@@ -224,6 +235,7 @@
 
         try
         {
+            // Guid.Empty significa "sin usuario vinculado".
             var usuarioId = usuarioSeleccionado == Guid.Empty ? (Guid?)null : usuarioSeleccionado;
 
             if (editingId is Guid id)

@@ -2,13 +2,13 @@
 
 Frontend del Sistema Integrado de Gestión Agrícola (SIGA), construido con **Blazor Server** sobre **.NET 10**. Todos los datos se consumen de **ApiSiga por HTTP**; el frontend no comparte proyecto, submódulo ni código copiado con la API.
 
-La referencia funcional es [`SIGA_Analisis_y_Propuesta_v2.docx`](ObligatorioFrontEnd/Docs/SIGA_Analisis_y_Propuesta_v2.docx). El plan de trabajo histórico está en [`PLAN_FRONTEND_SIGA.md`](ObligatorioFrontEnd/Docs/PLAN_FRONTEND_SIGA.md) y el detalle de la integración en [`INTEGRACION_API_M2.md`](ObligatorioFrontEnd/Docs/INTEGRACION_API_M2.md).
+La referencia de diseño de la interfaz está en [`DESIGN.md`](DESIGN.md).
 
 ## Requisitos
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
 - Navegador moderno
-- ApiSiga escuchando en `ApiSiga:BaseUrl` (por defecto `http://localhost:5100/`)
+- ApiSiga escuchando en `ApiSiga:BaseUrl` (por defecto `http://localhost:5021/`)
 
 ## Ejecutar
 
@@ -35,7 +35,7 @@ Se puede forzar por variable de entorno, que tiene prioridad sobre los JSON:
 ```powershell
 # Login real contra la API
 $env:ApiSiga__UseApi = 'true'
-$env:ApiSiga__BaseUrl = 'http://localhost:5100/'
+$env:ApiSiga__BaseUrl = 'http://localhost:5021/'
 dotnet run --project ObligatorioFrontEnd
 
 # Login demo (los datos se siguen pidiendo a la API)
@@ -69,15 +69,16 @@ Son los usuarios creados por la semilla de ApiSiga. Todos usan la contraseña **
 
 ## Módulos
 
-Todos los módulos usan DTOs locales en `Api/Contratos/` y adaptadores HTTP en
+Todos los módulos usan DTOs locales en `Api/DTOs/` y adaptadores HTTP en
 `Services/Api/`:
 
 - **Empresas**, **Establecimientos**, **Potreros**, **Cultivos**, **Campañas** y
   **Usuarios** contra los endpoints ya existentes de ApiSiga.
 - **Tipos de evento**, **Tipos de tarea**, **Insumos**, **Maquinaria** y
   **Contratistas** con alta, edición y baja lógica.
-- **Eventos** con ubicación, GPS, fotografías por `multipart/form-data`, anulación
-  con motivo y registro masivo de un evento por potrero.
+- **Eventos** con ubicación en mapa (Leaflet), GPS, fotografías por
+  `multipart/form-data`, anulación con motivo y registro masivo de un evento por
+  potrero.
 - **Tareas** con ciclo de vida, asignación a usuarios o contratistas, insumos,
   maquinaria, costos, resultados, verificación y anulación.
 - **Historial** cronológico por campaña, calculado en el cliente.
@@ -132,7 +133,7 @@ validaciones.
 ## Decisiones técnicas
 
 - **Sin datos mock:** ya no existen servicios en memoria ni entidades legacy. El único componente simulado es `DemoAuthService` (login).
-- **DTOs como contrato:** `Api/Contratos/` es un espejo de los contratos de ApiSiga. Los campos que la API no devuelve todavía llegan en `null`/`0` y la interfaz los muestra como `—` o lista vacía.
+- **DTOs como contrato:** `Api/DTOs/` es un espejo de los contratos de ApiSiga. Los campos que la API no devuelve todavía llegan en `null`/`0` y la interfaz los muestra como `—` o lista vacía.
 - **Nombres resueltos:** la API devuelve `PotreroNombre`, `TipoEventoNombre`, `TipoTareaNombre` y `EjecutorNombre`. La campaña se deduce en el cliente cruzando `CampanaPotreroId` con `CampanaDto.Potreros`.
 - **Errores de API:** `ApiException` hereda de `InvalidOperationException`, así las páginas existentes muestran `exception.Message` sin cambios. Los errores de formato JSON también se traducen a `ApiException`.
 - **Fotografías:** el frontend envía un archivo por request y muestra las imágenes con `data:` URL obtenidas por descarga autenticada. La API solo devuelve fotografías visibles.
@@ -147,21 +148,24 @@ validaciones.
 ```
 ObligatorioFrontEnd/
 ├─ Api/                 Cliente HTTP, excepciones y contratos (DTOs/enums)
-│  └─ Contratos/        Espejo de los contratos de ApiSiga
+│  └─ DTOs/             Espejo de los contratos de ApiSiga
 ├─ Components/          Componentes y páginas Razor
 ├─ Models/              Modelos de formulario y de reportes
 ├─ Services/            Permisos, notificaciones, sesión y cálculos
 │  ├─ Api/              Adaptadores HTTP por módulo
 │  ├─ ContextoEmpresa/  Empresa activa por circuito
+│  ├─ Interfaces/       Contratos de los servicios por módulo
 │  ├─ Reportes/         Agregaciones del tablero
 │  └─ Sesion/           Token, sesión y persistencia
-├─ Docs/                Documento funcional, plan, integración y reporte de API
-├─ wwwroot/             Estilos y activos estáticos
+├─ wwwroot/             Estilos, Leaflet y activos estáticos
 └─ Program.cs           DI, cultura es-UY y selección del login
 ```
 
 ## Cambios pendientes
 
+- **Cambio de contraseña por el usuario.** Hoy solo un administrador puede cambiarla
+  (`PUT /api/v1/usuarios/{id}/contrasena`). Falta el flag de contraseña temporal en
+  la API, un endpoint de autoservicio y la pantalla de cambio con aviso en el inicio.
 - **Filtros por empresa en la API.** Los listados de cultivos, campañas y usuarios no aceptan `empresaId`; el administrador general filtra en el cliente.
 - **Reportes del servidor.** Existen `/api/v1/reportes/actividad`, `/costos` y `/tareas`, pero el tablero todavía se agrega en el cliente.
 - **Cierre por potrero.** La API expone `PUT /campanas/{id}/potreros/{campanaPotreroId}/cerrar`; la pantalla actual cierra solo la campaña completa.

@@ -1,6 +1,8 @@
 @using System.ComponentModel.DataAnnotations
 @using ObligatorioFrontEnd.Models
 
+@* Formulario: EmpresaForm. Alta/edición de nombre y estado; lo usa Empresas.razor. *@
+
 <EditForm Model="Model" OnValidSubmit="HandleValidSubmit">
     <DataAnnotationsValidator />
     <ValidationSummary />

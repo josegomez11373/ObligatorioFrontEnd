@@ -7,6 +7,12 @@
 
 @using ObligatorioFrontEnd.Api.Contratos
 
+@*
+    Página: Insumos (/insumos)
+    Catálogo de materiales con unidad y precio unitario. Las tareas usan este
+    precio para calcular su costo; desactivar solo oculta el insumo de nuevas tareas.
+*@
+
 <PageTitle>Insumos | SIGA</PageTitle>
 
 <RoleGuard Module="SigaModule.Catalogos">
@@ -33,6 +39,7 @@
             <h2>Insumos (@items.Count)</h2>
         </div>
 
+        @* Catálogo de la empresa activa, incluidos los desactivados. *@
         @if (cargando && items.Count == 0)
         {
             <p>Cargando...</p>
@@ -74,6 +81,7 @@
     </section>
     @if (CanManage)
     {
+        @* Precio unitario y unidad se usan luego en el costo de las tareas. *@
         <SidePanel IsOpen="formOpen" Title="@(editing ? "Editar insumo" : "Nuevo insumo")" OnClose="Reset">
             <EditForm Model="model" OnValidSubmit="Save">
                 <DataAnnotationsValidator />
@@ -128,6 +136,7 @@
 
         try
         {
+            // Filtro por empresa activa en cliente.
             var lista = await Service.GetAllAsync(incluirInactivos: true);
             var activa = Contexto.EmpresaActivaId;
             items = activa is Guid empresaId
@@ -186,6 +195,7 @@
 
         try
         {
+            // Alta en la empresa activa o edición del insumo existente.
             if (editingId is Guid id)
             {
                 var actualizado = await Service.UpdateAsync(new ActualizarInsumoDto

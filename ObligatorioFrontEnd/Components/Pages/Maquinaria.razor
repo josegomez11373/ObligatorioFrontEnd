@@ -7,6 +7,12 @@
 
 @using ObligatorioFrontEnd.Api.Contratos
 
+@*
+    Página: Maquinaria (/maquinaria)
+    Catálogo de equipos con identificación y costo por hora. Se usa al cargar
+    recursos en una tarea; la desactivación conserva el historial de costos.
+*@
+
 <PageTitle>Maquinaria | SIGA</PageTitle>
 
 <RoleGuard Module="SigaModule.Catalogos">
@@ -33,6 +39,7 @@
             <h2>Maquinaria (@items.Count)</h2>
         </div>
 
+        @* Catálogo de la empresa activa, incluidos los desactivados. *@
         @if (cargando && items.Count == 0)
         {
             <p>Cargando...</p>
@@ -74,6 +81,7 @@
     </section>
     @if (CanManage)
     {
+        @* El costo por hora alimenta el costo de la tarea al registrar recursos. *@
         <SidePanel IsOpen="formOpen" Title="@(editing ? "Editar maquinaria" : "Nueva maquinaria")" OnClose="Reset">
             <EditForm Model="model" OnValidSubmit="Save">
                 <DataAnnotationsValidator />
@@ -128,6 +136,7 @@
 
         try
         {
+            // Filtro por empresa activa en cliente.
             var lista = await Service.GetAllAsync(incluirInactivos: true);
             var activa = Contexto.EmpresaActivaId;
             items = activa is Guid empresaId
@@ -186,6 +195,7 @@
 
         try
         {
+            // Alta en la empresa activa o edición de la maquinaria existente.
             if (editingId is Guid id)
             {
                 var actualizada = await Service.UpdateAsync(new ActualizarMaquinariaDto

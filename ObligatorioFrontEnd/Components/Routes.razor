@@ -1,6 +1,12 @@
 ﻿@inject IAuthService Auth
 @inject IContextoEmpresa Contexto
 
+@*
+    Enrutador de la aplicación. Antes de mostrar páginas espera a restaurar la
+    sesión guardada en el navegador, para que los guards de permisos tengan
+    el usuario disponible desde el primer render.
+*@
+
 @if (!inicializado)
 {
     <main class="auth-redirect" aria-live="polite">Restaurando sesión...</main>

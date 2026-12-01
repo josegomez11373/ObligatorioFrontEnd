@@ -1,3 +1,9 @@
+@*
+    Panel lateral reutilizable (usado para formularios y detalles).
+    Se muestra solo cuando IsOpen es true; el fondo oscuro cierra el panel,
+    al igual que la tecla Escape o el botón de la cabecera.
+*@
+
 @if (IsOpen)
 {
     <div class="side-panel-backdrop" @onclick="Close">

@@ -2,6 +2,14 @@
 @using ObligatorioFrontEnd.Api.Contratos
 @using ObligatorioFrontEnd.Models
 
+@inject IAuthService Auth
+
+@*
+    Formulario: EventoForm
+    Componente reutilizado por Eventos.razor. Captura ubicación, GPS y fotos.
+    Las imágenes se leen en memoria y se envían luego con ServicioFotografiasApi.
+*@
+
 <EditForm Model="Model" OnValidSubmit="HandleValidSubmit">
     <DataAnnotationsValidator />
     <ValidationSummary />
@@ -46,15 +54,37 @@
         <InputText id="ubicacion" @bind-Value="Model.Ubicacion" placeholder="Opcional" />
     </div>
 
-    <div class="form-row">
-        <div class="form-field">
-            <label for="latitud">Latitud</label>
-            <InputNumber id="latitud" @bind-Value="Model.Latitud" step="0.000001" placeholder="Opcional" />
+    @* Mapa del evento: usa la latitud/longitud que ya guarda el evento. *@
+    <div class="evento-mapa">
+        <div class="evento-mapa__encabezado">
+            <span class="evento-mapa__titulo">Ubicación en el mapa</span>
+            <span class="muted evento-mapa__coordenada">@TextoCoordenada()</span>
         </div>
-        <div class="form-field">
-            <label for="longitud">Longitud</label>
-            <InputNumber id="longitud" @bind-Value="Model.Longitud" step="0.000001" placeholder="Opcional" />
-        </div>
+
+        <MapaUbicacion Latitud="@Model.Latitud"
+                       Longitud="@Model.Longitud"
+                       Editable="@PuedeEditarMapa"
+                       OnCambio="@ActualizarCoordenadas" />
+
+        <p class="field-help evento-mapa__ayuda">
+            @(PuedeEditarMapa
+                ? "Hacé clic en el mapa o arrastrá el pin para marcar dónde ocurrió el evento."
+                : "La ubicación se muestra según las coordenadas cargadas.")
+        </p>
+
+        <details class="evento-mapa__manual">
+            <summary>Coordenadas manuales</summary>
+            <div class="form-row">
+                <div class="form-field">
+                    <label for="latitud">Latitud</label>
+                    <InputNumber id="latitud" @bind-Value="Model.Latitud" step="0.000001" placeholder="Opcional" />
+                </div>
+                <div class="form-field">
+                    <label for="longitud">Longitud</label>
+                    <InputNumber id="longitud" @bind-Value="Model.Longitud" step="0.000001" placeholder="Opcional" />
+                </div>
+            </div>
+        </details>
     </div>
 
     <div class="form-field">
@@ -88,9 +118,25 @@
 
     private string? photoError;
 
+    // El formulario solo se muestra a quien gestiona eventos, pero la regla
+    // queda explícita por si se reutiliza en otro contexto.
+    private bool PuedeEditarMapa => Auth.CanManage(SigaModule.Eventos);
+
+    private string TextoCoordenada() =>
+        Model.Latitud is double latitud && Model.Longitud is double longitud
+            ? $"GPS: {latitud.ToString("0.######")}, {longitud.ToString("0.######")}"
+            : "Sin ubicación marcada";
+
+    private void ActualizarCoordenadas((double Latitud, double Longitud) coordenadas)
+    {
+        Model.Latitud = coordenadas.Latitud;
+        Model.Longitud = coordenadas.Longitud;
+    }
+
     private async Task SelectPhotos(InputFileChangeEventArgs args)
     {
         photoError = null;
+        // Se copian los archivos a memoria respetando el límite de 10 MB por archivo.
         var uploads = new List<FotoUpload>();
 
         foreach (var file in args.GetMultipleFiles(20))
