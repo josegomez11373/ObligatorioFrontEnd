@@ -8,7 +8,7 @@ La referencia de diseño de la interfaz está en [`DESIGN.md`](DESIGN.md).
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
 - Navegador moderno
-- ApiSiga escuchando en `ApiSiga:BaseUrl` (por defecto `http://localhost:5021/`)
+- ApiSiga escuchando en `ApiSiga:BaseUrl` (por defecto `http://localhost:5100/`)
 
 ## Ejecutar
 
@@ -35,7 +35,7 @@ Se puede forzar por variable de entorno, que tiene prioridad sobre los JSON:
 ```powershell
 # Login real contra la API
 $env:ApiSiga__UseApi = 'true'
-$env:ApiSiga__BaseUrl = 'http://localhost:5021/'
+$env:ApiSiga__BaseUrl = 'http://localhost:5100/'
 dotnet run --project ObligatorioFrontEnd
 
 # Login demo (los datos se siguen pidiendo a la API)
@@ -79,6 +79,8 @@ Todos los módulos usan DTOs locales en `Api/DTOs/` y adaptadores HTTP en
 - **Eventos** con ubicación en mapa (Leaflet), GPS, fotografías por
   `multipart/form-data`, anulación con motivo y registro masivo de un evento por
   potrero.
+- **Mapa** con establecimientos, potreros y eventos geolocalizados, búsqueda por
+  dirección y carga manual del pin.
 - **Tareas** con ciclo de vida, asignación a usuarios o contratistas, insumos,
   maquinaria, costos, resultados, verificación y anulación.
 - **Historial** cronológico por campaña, calculado en el cliente.
@@ -150,15 +152,21 @@ ObligatorioFrontEnd/
 ├─ Api/                 Cliente HTTP, excepciones y contratos (DTOs/enums)
 │  └─ DTOs/             Espejo de los contratos de ApiSiga
 ├─ Components/          Componentes y páginas Razor
+├─ Data/                Coordenadas de establecimientos
+├─ Docs/                Contrato de API
 ├─ Models/              Modelos de formulario y de reportes
+│  └─ Geo/              Modelos de georreferencia
 ├─ Services/            Permisos, notificaciones, sesión y cálculos
 │  ├─ Api/              Adaptadores HTTP por módulo
 │  ├─ ContextoEmpresa/  Empresa activa por circuito
+│  ├─ Geo/              Geocodificación de establecimientos
 │  ├─ Interfaces/       Contratos de los servicios por módulo
 │  ├─ Reportes/         Agregaciones del tablero
 │  └─ Sesion/           Token, sesión y persistencia
 ├─ wwwroot/             Estilos, Leaflet y activos estáticos
 └─ Program.cs           DI, cultura es-UY y selección del login
+
+tests/                  Pruebas unitarias (xUnit)
 ```
 
 ## Cambios pendientes
