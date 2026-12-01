@@ -1,6 +1,12 @@
 @using ObligatorioFrontEnd.Api.Contratos
 @using ObligatorioFrontEnd.Models
 
+@*
+    Formulario: CampanaForm
+    Componente reutilizado por Campanas.razor dentro del panel lateral.
+    La empresa es fija (la activa) y los potreros solo se eligen al crear.
+*@
+
 <EditForm Model="Model" OnValidSubmit="HandleValidSubmit">
     <DataAnnotationsValidator />
     <ValidationSummary />
@@ -117,6 +123,7 @@
     public EventCallback OnCancel { get; set; }
 
     private IEnumerable<CultivoDto> CultivosDisponibles => Cultivos
+        // Se ofrecen activos más el ya elegido (para no perderlo al editar).
         .Where(cultivo => (cultivo.Activo || cultivo.Id == Model.CultivoId) &&
                           (Model.EmpresaId == Guid.Empty || cultivo.EmpresaId == Model.EmpresaId));
 
@@ -126,6 +133,7 @@
 
     private void TogglePotrero(Guid potreroId, ChangeEventArgs args)
     {
+        // Los checkboxes de potreros se sincronizan con la lista del modelo.
         if (args.Value is true)
         {
             if (!Model.PotreroIds.Contains(potreroId))

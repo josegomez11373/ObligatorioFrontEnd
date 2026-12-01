@@ -49,11 +49,11 @@ public sealed class PermissionsTests
     }
 
     [Fact]
-    public void Contratista_SoloAccedeATareasEHistorial()
+    public void Contratista_SoloAccedeAHistorial()
     {
         var visibles = Modulos.Where(modulo => Permissions.CanView(UserRole.Contratista, modulo)).ToArray();
 
-        Assert.Equal(new[] { SigaModule.Tareas, SigaModule.Historial }, visibles);
+        Assert.Equal(new[] { SigaModule.Historial }, visibles);
         Assert.False(Permissions.CanManage(UserRole.Contratista, SigaModule.Tareas));
     }
 
@@ -119,7 +119,6 @@ public sealed class PermissionsTests
             SigaModule.Potreros,
             SigaModule.Campanas,
             SigaModule.Eventos,
-            SigaModule.Tareas,
             SigaModule.Historial,
             SigaModule.Catalogos,
             SigaModule.Reportes,
@@ -132,10 +131,9 @@ public sealed class PermissionsTests
             SigaModule.Potreros,
             SigaModule.Campanas,
             SigaModule.Eventos,
-            SigaModule.Tareas,
             SigaModule.Historial
         ],
-        UserRole.Contratista => [SigaModule.Tareas, SigaModule.Historial],
+        UserRole.Contratista => [SigaModule.Historial],
         _ => []
     };
 

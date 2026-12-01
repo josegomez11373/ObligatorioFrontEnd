@@ -9,6 +9,12 @@
 
 @using ObligatorioFrontEnd.Api.Contratos
 
+@*
+    Página: Historial (/historial)
+    Línea de tiempo por campaña: eventos y tareas ordenados de más reciente a más
+    antiguo, con sus fotos y costos. La agregación se hace en el cliente.
+*@
+
 <PageTitle>Historial | SIGA</PageTitle>
 
 <RoleGuard Module="SigaModule.Historial">
@@ -70,6 +76,7 @@
             }
             else
             {
+                @* Cada entrada mezcla eventos y tareas; las fotos se descargan aparte. *@
                 <ol class="timeline">
                     @foreach (var entry in entries)
                     {
@@ -141,6 +148,8 @@
                 return [];
             }
 
+            // La API vincula eventos/tareas por CampanaPotreroId, por eso se resuelven
+            // las asignaciones de la campaña y se cruzan con esos ids.
             var eventosCampana = eventos
                 .Where(evento => AsignacionIdsCampana().Contains(evento.CampanaPotreroId))
                 .Select(evento => new HistoryEntry(
@@ -164,6 +173,7 @@
                     []));
 
             var all = eventosCampana.Concat(tareasCampana);
+            // Orden descendente y filtro opcional por tipo de registro.
             return (filter switch
             {
                 "Evento" => all.Where(entry => entry.Tipo == "Evento"),
@@ -213,6 +223,7 @@
     }
 
     private HashSet<Guid> AsignacionIdsCampana() =>
+        // Ids de las asignaciones campaña-potrero que pertenecen a la campaña elegida.
         campanas
             .Where(campana => campana.Id == selectedCampanaId)
             .SelectMany(campana => campana.Potreros.Select(potrero => potrero.Id))
@@ -220,6 +231,7 @@
 
     private async Task CargarFotosCampanaAsync()
     {
+        // Descarga autenticada de fotos: se muestran como data: URL en la línea de tiempo.
         fotoUrls.Clear();
 
         if (selectedCampanaId == Guid.Empty)

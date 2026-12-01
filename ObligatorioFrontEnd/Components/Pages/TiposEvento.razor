@@ -7,6 +7,12 @@
 
 @using ObligatorioFrontEnd.Api.Contratos
 
+@*
+    Página: Tipos de evento (/tipos-evento)
+    Catálogo de clasificaciones para registrar eventos de campo.
+    Misma estructura de alta/edición/baja lógica que el resto de catálogos.
+*@
+
 <PageTitle>Tipos de evento | SIGA</PageTitle>
 
 <RoleGuard Module="SigaModule.Catalogos">
@@ -33,6 +39,7 @@
             <h2>Tipos (@items.Count)</h2>
         </div>
 
+        @* Catálogo de la empresa activa, incluidos los desactivados. *@
         @if (cargando && items.Count == 0)
         {
             <p>Cargando...</p>
@@ -74,6 +81,7 @@
     </section>
     @if (CanManage)
     {
+        @* Alta/edición de nombres usados en el selector de eventos. *@
         <SidePanel IsOpen="formOpen" Title="@(editingId is not null ? "Editar tipo de evento" : "Nuevo tipo de evento")" OnClose="Reset">
             <EditForm Model="model" OnValidSubmit="Save">
                 <DataAnnotationsValidator />
@@ -119,6 +127,7 @@
 
         try
         {
+            // Filtro por empresa activa en cliente.
             var lista = await Service.GetAllAsync(incluirInactivos: true);
             var activa = Contexto.EmpresaActivaId;
             items = activa is Guid empresaId
@@ -170,6 +179,7 @@
 
         try
         {
+            // Alta en la empresa activa o edición con control de versión.
             if (editingId is Guid id)
             {
                 var actualizado = await Service.UpdateAsync(new ActualizarTipoEventoDto

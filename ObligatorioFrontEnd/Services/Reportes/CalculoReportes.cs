@@ -20,10 +20,12 @@ public static class CalculoReportes
         IReadOnlyList<AuditoriaDto> auditoria)
     {
         var empresasPorId = empresas.ToDictionary(empresa => empresa.Id);
+        // Índices para resolver nombres sin recorrer listas una y otra vez.
         var potrerosPorId = potreros.ToDictionary(potrero => potrero.Id);
         var establecimientosPorId = establecimientos.ToDictionary(establecimiento => establecimiento.Id);
 
         var campanasFiltradas = campanas
+            // Paso 1: acotar campañas por empresa, campaña, estado y fecha de inicio.
             .Where(campana =>
                 (!filtro.EmpresaId.HasValue || campana.EmpresaId == filtro.EmpresaId) &&
                 (!filtro.CampanaId.HasValue || campana.Id == filtro.CampanaId) &&
@@ -34,6 +36,8 @@ public static class CalculoReportes
         var campanaIds = campanasFiltradas.Select(campana => campana.Id).ToHashSet();
 
         var asignaciones = campanasFiltradas
+            // Paso 2: cada campaña se descompone en sus asignaciones campaña-potrero,
+            // que es el nivel al que se vinculan eventos y tareas.
             .SelectMany(campana => campana.Potreros.Select(potrero => new
             {
                 CampanaId = campana.Id,
@@ -59,6 +63,7 @@ public static class CalculoReportes
         var asignacionIds = asignacionesPorId.Keys.ToHashSet();
 
         var eventosTodos = eventos.ToList();
+        // Paso 3: filtrar eventos y tareas por asignación, estado y período.
         var eventosFiltrados = eventosTodos
             .Where(evento =>
                 asignacionIds.Contains(evento.CampanaPotreroId) &&
@@ -112,6 +117,7 @@ public static class CalculoReportes
         string EmpresaName(Guid empresaId) =>
             empresasPorId.TryGetValue(empresaId, out var empresa) ? empresa.Nombre : "—";
 
+        // Reporte 9: resumen de potreros, eventos, tareas y costo por campaña.
         var campaignRows = campanasFiltradas
             .Select(campana =>
             {
@@ -149,6 +155,7 @@ public static class CalculoReportes
             .OrderByDescending(row => row.FechaInicio)
             .ToList();
 
+        // Reporte 6: costo por campaña, separando insumos y maquinaria de tareas vigentes.
         var costRows = campanasFiltradas
             .Select(campana =>
             {
@@ -183,6 +190,7 @@ public static class CalculoReportes
             .OrderByDescending(row => row.Total)
             .ToList();
 
+        // Reporte 1: cronología del potrero (eventos + tareas), de más reciente a más antiguo.
         var timeline = eventosFiltrados
             .Where(evento => asignacionesPorId.ContainsKey(evento.CampanaPotreroId))
             .Select(evento =>
@@ -214,6 +222,7 @@ public static class CalculoReportes
             .OrderByDescending(row => row.Fecha)
             .ToList();
 
+        // Reporte 2: detecciones agrupadas por tipo de problema y potrero.
         var problemEvents = eventosVigentes
             .Where(evento => IsProblemType(evento.TipoEventoNombre))
             .ToList();
@@ -236,6 +245,7 @@ public static class CalculoReportes
             .OrderByDescending(row => row.Cantidad)
             .ToList();
 
+        // Reporte 3: trazabilidad de qué usuario registró cada evento.
         var eventAuthors = eventosFiltrados
             .Select(evento => new ReportEventAuthorRow(
                 evento.Fecha,
@@ -248,6 +258,7 @@ public static class CalculoReportes
             .OrderByDescending(row => row.Fecha)
             .ToList();
 
+        // Reporte 4: tareas que responden a un evento, con su resultado y costo.
         var taskResponses = tareasFiltradas
             .Where(tarea => tarea.EventoId.HasValue)
             .Select(tarea =>
@@ -273,6 +284,7 @@ public static class CalculoReportes
             .OrderByDescending(row => row.Fecha)
             .ToList();
 
+        // Reporte 5: insumos y maquinaria agrupados con cantidad y costo total.
         var resources = tareasVigentes
             .SelectMany(tarea => tarea.Recursos)
             .Select(recurso => new
@@ -293,6 +305,7 @@ public static class CalculoReportes
             .OrderByDescending(row => row.Costo)
             .ToList();
 
+        // Reporte 7: efectividad de cada tipo de tarea según "SolucionoProblema".
         var treatments = tareasVigentes
             .GroupBy(tarea => tarea.TipoTareaNombre ?? "Sin tipo")
             .Select(group =>
@@ -314,6 +327,7 @@ public static class CalculoReportes
             .ThenByDescending(row => row.Total)
             .ToList();
 
+        // Reporte 8: establecimientos/potreros con más eventos problemáticos.
         var zones = problemEvents
             .Select(evento =>
             {
@@ -344,6 +358,7 @@ public static class CalculoReportes
 
         return new ReportDashboard
         {
+            // Indicadores del encabezado + filas de todos los reportes ya calculadas.
             Campanas = campanasFiltradas.Count,
             CampanasActivas = campanasFiltradas.Count(campana => campana.Estado == EstadoCampana.Activa),
             CampanasCerradas = campanasFiltradas.Count(campana => campana.Estado == EstadoCampana.Cerrada),

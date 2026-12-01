@@ -1,0 +1,170 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject ILogger<MapaUbicacion> Logger
+
+@*
+    Mapa pequeño para mostrar o marcar una ubicación.
+    Si Editable es true, un clic en el mapa o el arrastre del pin avisa las
+    nuevas coordenadas mediante OnCambio. En modo lectura solo muestra el pin.
+*@
+
+<div id="@idMapa" class="mapa-canvas mapa-canvas--selector" aria-label="@Etiqueta"></div>
+
+@if (!string.IsNullOrWhiteSpace(error))
+{
+    <p class="form-error" role="alert">@error</p>
+}
+
+@code {
+    private readonly string idMapa = $"mapa-ubicacion-{Guid.NewGuid():N}";
+
+    [Parameter] public double? Latitud { get; set; }
+    [Parameter] public double? Longitud { get; set; }
+    [Parameter] public bool Editable { get; set; } = true;
+    [Parameter] public EventCallback<(double Latitud, double Longitud)> OnCambio { get; set; }
+
+    private IJSObjectReference? modulo;
+    private DotNetObjectReference<MapaUbicacion>? referencia;
+    private bool mapaListo;
+    private bool pendientePin;
+    private double? ultimaLatitud;
+    private double? ultimaLongitud;
+    private string? error;
+
+    // Centro por defecto: Montevideo, usado cuando el evento todavía no tiene GPS.
+    private const double CentroLatitud = -34.9011;
+    private const double CentroLongitud = -56.1645;
+
+    private string Etiqueta => Editable
+        ? "Mapa para marcar la ubicación del evento"
+        : "Ubicación del evento en el mapa";
+
+    protected override void OnParametersSet()
+    {
+        if (!mapaListo)
+        {
+            return;
+        }
+
+        // Las coordenadas cambiaron desde los campos manuales o desde otro origen.
+        if (Latitud != ultimaLatitud || Longitud != ultimaLongitud)
+        {
+            pendientePin = true;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await IniciarAsync();
+        }
+
+        if (!mapaListo || !pendientePin)
+        {
+            return;
+        }
+
+        pendientePin = false;
+        await ActualizarPinAsync();
+    }
+
+    private async Task IniciarAsync()
+    {
+        try
+        {
+            modulo = await JS.InvokeAsync<IJSObjectReference>("import", "./js/mapa-ubicacion.js");
+            referencia = DotNetObjectReference.Create(this);
+
+            var conPin = Latitud is not null && Longitud is not null;
+
+            mapaListo = await modulo.InvokeAsync<bool>(
+                "crear",
+                idMapa,
+                Latitud ?? CentroLatitud,
+                Longitud ?? CentroLongitud,
+                conPin,
+                Editable,
+                referencia);
+
+            if (!mapaListo)
+            {
+                error = "No se pudo cargar el mapa. Las coordenadas se pueden cargar a mano.";
+                return;
+            }
+
+            ultimaLatitud = Latitud;
+            ultimaLongitud = Longitud;
+        }
+        catch (Exception exception) when (exception is JSException or InvalidOperationException)
+        {
+            Logger.LogWarning(exception, "No se pudo inicializar el mapa de ubicación.");
+            error = "No se pudo cargar el mapa. Las coordenadas se pueden cargar a mano.";
+        }
+    }
+
+    private async Task ActualizarPinAsync()
+    {
+        if (modulo is null || !mapaListo)
+        {
+            return;
+        }
+
+        try
+        {
+            if (Latitud is double latitud && Longitud is double longitud)
+            {
+                await modulo.InvokeVoidAsync("fijarPin", idMapa, latitud, longitud);
+            }
+            else
+            {
+                await modulo.InvokeVoidAsync("quitarPin", idMapa);
+            }
+
+            ultimaLatitud = Latitud;
+            ultimaLongitud = Longitud;
+            error = null;
+        }
+        catch (JSException exception)
+        {
+            Logger.LogWarning(exception, "No se pudo actualizar el pin del mapa.");
+        }
+    }
+
+    [JSInvokable]
+    public Task OnPinMovido(double latitud, double longitud)
+    {
+        ultimaLatitud = latitud;
+        ultimaLongitud = longitud;
+
+        return InvokeAsync(() => OnCambio.InvokeAsync((latitud, longitud)));
+    }
+
+    [JSInvokable]
+    public Task OnTilesError()
+    {
+        return InvokeAsync(() =>
+        {
+            error = "No se pudieron cargar las imágenes del mapa. Revisá la conexión a internet.";
+            StateHasChanged();
+        });
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (modulo is not null)
+        {
+            try
+            {
+                await modulo.InvokeVoidAsync("destruir", idMapa);
+                await modulo.DisposeAsync();
+            }
+            catch (Exception exception) when (exception is JSException or JSDisconnectedException or ObjectDisposedException)
+            {
+                // El circuito se cerró; no hay nada que destruir.
+            }
+        }
+
+        referencia?.Dispose();
+    }
+}

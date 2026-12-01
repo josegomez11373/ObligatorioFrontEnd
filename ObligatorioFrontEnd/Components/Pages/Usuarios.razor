@@ -11,6 +11,13 @@
 @using ObligatorioFrontEnd.Api.Contratos
 @using ObligatorioFrontEnd.Models
 
+@*
+    Página: Usuarios (/usuarios)
+    Administración de usuarios, roles y alcance (empresa + establecimientos).
+    El administrador general ve toda la plataforma; el de empresa solo gestiona
+    roles operativos de su propia empresa.
+*@
+
 <PageTitle>Usuarios | SIGA</PageTitle>
 
 <RoleGuard Module="SigaModule.Usuarios">
@@ -37,6 +44,7 @@
 
     <section class="card">
         <h2>Usuarios (@users.Count)</h2>
+        @* Listado con el alcance visible; los inactivos se muestran atenuados. *@
         @if (cargando && users.Count == 0)
         {
             <p>Cargando...</p>
@@ -82,6 +90,7 @@
     </section>
     @if (CanManage)
     {
+        @* Formulario de alta/edición: el correo no se puede cambiar y el alcance depende del rol. *@
         <SidePanel IsOpen="formOpen" Title="@(editing ? "Editar usuario" : "Nuevo usuario")" OnClose="Reset">
             <EditForm Model="model" OnValidSubmit="Save">
                 <DataAnnotationsValidator />
@@ -169,6 +178,7 @@
 </RoleGuard>
 
 @code {
+    // Datos descargados y estado del formulario.
     private IReadOnlyList<UsuarioDto> users = [];
     private IReadOnlyList<EmpresaDto> empresas = [];
     private IReadOnlyList<EstablecimientoDto> establecimientos = [];
@@ -187,6 +197,7 @@
     {
         get
         {
+            // Solo el administrador general puede crear otros administradores.
             if (IsAdminGeneral)
             {
                 yield return RolApi.AdministradorGeneral;
@@ -223,6 +234,7 @@
 
         try
         {
+            // Usuarios, empresas y establecimientos se descargan en paralelo.
             var usuariosTask = Service.GetAllAsync(incluirInactivos: true);
             var empresasTask = EmpresaService.GetAllAsync(includeInactive: false);
             var establecimientosTask = EstablecimientoService.GetAllAsync(incluirInactivos: true);
@@ -232,6 +244,7 @@
             establecimientos = (await establecimientosTask).OrderBy(establecimiento => establecimiento.Nombre).ToList();
 
             var activa = Contexto.EmpresaActivaId;
+            // Los usuarios globales (EmpresaId null) se muestran siempre.
             var listaUsuarios = await usuariosTask;
             users = activa is Guid empresaId
                 ? listaUsuarios
@@ -287,6 +300,7 @@
 
     private bool CanEdit(UsuarioDto user)
     {
+        // Regla de negocio de la matriz: quién puede editar a quién.
         if (!CanManage)
         {
             return false;
@@ -368,6 +382,7 @@
 
         try
         {
+            // Se normaliza el alcance: administrador general y sin empresa => sin EmpresaId.
             var isAdminGeneral = model.Rol == RolApi.AdministradorGeneral;
             var empresaId = isAdminGeneral || model.EmpresaId == Guid.Empty ? (Guid?)null : model.EmpresaId;
             var establecimientoIds = isAdminGeneral ? [] : selectedEstablecimientos.ToList();
@@ -375,6 +390,7 @@
 
             if (editing)
             {
+                // La contraseña solo se envía si el administrador escribió una nueva.
                 var actualizado = await Service.UpdateAsync(new ActualizarUsuarioDto
                 {
                     Id = model.Id,
@@ -429,6 +445,7 @@
 
         try
         {
+            // Baja lógica: el usuario deja de poder ingresar, pero conserva historial.
             await Service.DeactivateAsync(id);
             success = "Usuario desactivado.";
         }

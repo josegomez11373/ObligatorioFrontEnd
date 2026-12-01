@@ -8,6 +8,12 @@
 
 @using ObligatorioFrontEnd.Api.Contratos
 
+@*
+    Página: Empresas (/empresas y /empresas/{editId})
+    Solo para administradores. Crea, edita y desactiva empresas; nunca se borran,
+    para conservar el historial de establecimientos, campañas y auditoría.
+*@
+
 <PageTitle>Empresas | SIGA</PageTitle>
 
 <RoleGuard Module="SigaModule.Empresas">
@@ -30,6 +36,7 @@
 
     <section class="card">
             <h2>Empresas (@(empresas?.Count ?? 0))</h2>
+            @* Listado global; las empresas desactivadas quedan atenuadas. *@
             @if (cargando && empresas is null)
             {
                 <p>Cargando...</p>
@@ -71,6 +78,7 @@
     </section>
     @if (CanManage)
     {
+        @* El formulario se abre por ruta para poder recargar o compartir el enlace. *@
         <SidePanel IsOpen="formOpen" Title="@(editModel.Id == Guid.Empty ? "Crear empresa" : "Editar empresa")" OnClose="Cancel">
             <EmpresaForm Model="editModel" OnValidSubmit="HandleFormSubmit" OnCancel="Cancel" />
             @if (!string.IsNullOrWhiteSpace(formError))
@@ -103,6 +111,7 @@
 
     protected override async Task OnParametersSetAsync()
     {
+        // Sincroniza el panel con la ruta: editId presente = edición.
         if (editId is null)
         {
             // Se conserva el panel si es un alta en curso; al volver de una edición
@@ -201,6 +210,7 @@
 
         try
         {
+            // Alta simple (solo nombre) o actualización con control de versión.
             if (model.Id == Guid.Empty)
             {
                 await EmpresaService.CreateAsync(model.Nombre);
@@ -227,6 +237,7 @@
 
         try
         {
+            // Baja lógica: la empresa y todo su historial permanecen en la API.
             await EmpresaService.DeactivateAsync(id);
         }
         catch (InvalidOperationException exception)

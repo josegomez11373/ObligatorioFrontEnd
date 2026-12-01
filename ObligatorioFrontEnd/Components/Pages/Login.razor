@@ -4,6 +4,13 @@
 @inject IContextoEmpresa Contexto
 @inject NavigationManager Navigation
 
+@*
+    Página: Iniciar sesión (/login)
+    Es la única pantalla accesible sin sesión y usa EmptyLayout (sin menú).
+    La validación de credenciales la resuelve IAuthService: SesionService contra
+    ApiSiga o DemoAuthService cuando se trabaja sin API.
+*@
+
 <PageTitle>Iniciar sesión | SIGA</PageTitle>
 
 <main class="login-page">
@@ -25,6 +32,7 @@
 
             <EditForm Model="form" OnValidSubmit="SignIn">
                 <DataAnnotationsValidator />
+                @* Credenciales: la contraseña viaja al servidor Blazor, nunca se guarda en el navegador. *@
                 <div class="form-field">
                     <label for="email">Email</label>
                     <InputText id="email" type="email" autocomplete="username" @bind-Value="form.Email" />
@@ -52,6 +60,8 @@
 
     protected override void OnInitialized()
     {
+        // Si la sesión ya se restauró (por ejemplo al volver con el botón Atrás),
+        // no tiene sentido mostrar el formulario otra vez.
         if (Auth.IsAuthenticated)
         {
             Navigation.NavigateTo("/", replace: true);
@@ -65,12 +75,14 @@
 
         try
         {
+            // 1) Validar credenciales. false = email o contraseña incorrectos.
             if (!await Auth.LoginAsync(form.Email, form.Password))
             {
                 error = "Email o contraseña incorrectos.";
                 return;
             }
 
+            // 2) Armar el alcance (empresas visibles) antes de entrar al sistema.
             await Contexto.InicializarAsync();
             Navigation.NavigateTo("/", replace: true);
         }

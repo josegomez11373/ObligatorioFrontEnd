@@ -90,7 +90,7 @@ public sealed class SesionServiceTests
 
         await sesion.LoginAsync("contratista@siga.demo", "siga2026");
 
-        Assert.True(sesion.CanView(SigaModule.Tareas));
+        Assert.False(sesion.CanView(SigaModule.Tareas));
         Assert.True(sesion.CanView(SigaModule.Historial));
         Assert.False(sesion.CanView(SigaModule.Empresas));
         Assert.False(sesion.CanView(SigaModule.Eventos));

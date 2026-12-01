@@ -6,6 +6,12 @@
 
 @using ObligatorioFrontEnd.Models
 
+@*
+    Página: Resumen (/)
+    Tablero de inicio. Reutiliza el servicio de reportes sin filtros para mostrar
+    indicadores y actividad reciente dentro del alcance del usuario.
+*@
+
 <PageTitle>Resumen | SIGA</PageTitle>
 
 <section class="page-header">
@@ -28,6 +34,7 @@
 }
 else if (Dashboard.Campanas == 0 && Dashboard.Eventos == 0 && Dashboard.Tareas == 0)
 {
+    @* Estado vacío: guía los primeros pasos en lugar de mostrar métricas en cero. *@
     <section class="next-step" aria-labelledby="next-step-title">
         <p class="eyebrow">Primeros pasos</p>
         <h2 id="next-step-title">Todavía no hay actividad registrada</h2>
@@ -79,6 +86,7 @@ else
             </div>
         </div>
         <div class="quick-links">
+            @* Los accesos se ocultan según la matriz de permisos del rol. *@
             @if (Auth.CanView(SigaModule.Campanas))
             {
                 <a class="quick-link" href="/campanas">Campañas <span>→</span></a>
@@ -115,7 +123,7 @@ else
         </div>
         @if (!Dashboard.ActividadReciente.Any())
         {
-            <p class="muted">@(cargando ? "Cargando actividad..." : "Sin actividad reciente.")</p>
+            <p class="muted">Sin actividad reciente.</p>
         }
         else
         {
@@ -152,7 +160,8 @@ else
 
         try
         {
-            Dashboard = await ReportService.BuildAsync(new ReportFilter(), limiteAuditoria: 20);
+            // Sin filtros: el servicio aplica el alcance del usuario autenticado.
+            Dashboard = await ReportService.BuildAsync(new ReportFilter());
         }
         catch (InvalidOperationException exception)
         {
@@ -166,6 +175,7 @@ else
 
     private void HandleChanged(string modulo)
     {
+        // La auditoría no cambia los indicadores del resumen: se evita recargar.
         if (modulo == ModulosDatos.Auditoria)
         {
             return;

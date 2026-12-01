@@ -12,6 +12,14 @@
 
 @using ObligatorioFrontEnd.Api.Contratos
 @using ObligatorioFrontEnd.Models
+@using System.Globalization
+
+@*
+    Página: Eventos (/eventos y /eventos/{editId})
+    Registro de observaciones de campo asociadas a una campaña y potrero.
+    Incluye alta/edición con ubicación y GPS, fotografías, anulación con motivo,
+    ocultamiento de fotos y carga masiva del mismo evento en varios potreros.
+*@
 
 <PageTitle>Eventos | SIGA</PageTitle>
 
@@ -40,6 +48,7 @@
     <section class="card">
         <h2>Registro de eventos</h2>
 
+        @* Filtros en memoria: búsqueda por texto, tipo y estado. *@
         <div class="filter-row">
             <div class="form-field compact-field">
                 <label for="buscar-evento">Buscar</label>
@@ -75,38 +84,37 @@
         }
         else
         {
-            <div class="table-wrap">
-                <table class="table">
-                    <thead>
-                        <tr><th>Fecha</th><th>Tipo</th><th>Campaña / potrero</th><th>Autor</th><th>Fotos</th><th>Estado</th><th></th></tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var evento in Filtered)
-                        {
-                            <tr class="@(evento.Estado == EstadoEvento.Anulado ? "row-muted" : null)">
-                                <td>@evento.Fecha.ToString("dd/MM/yyyy")</td>
-                                <td>@(evento.TipoEventoNombre ?? "—")</td>
-                                <td>@ContextoTexto(evento.CampanaPotreroId)</td>
-                                <td>@(evento.RegistradoPor ?? "—")</td>
-                                <td>@evento.Fotografias.Count</td>
-                                <td>@evento.Estado</td>
-                                <td class="actions">
-                                    <button @onclick="() => VerEvento(evento.Id)">Ver</button>
-                                    @if (Auth.CanManage(SigaModule.Eventos) && evento.Estado == EstadoEvento.Registrado)
-                                    {
-                                        <button @onclick="() => EditEvento(evento.Id)">Editar</button>
-                                        <button class="destructive" @onclick="() => BeginAnular(evento.Id)">Anular</button>
-                                    }
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+            <table class="table">
+                <thead>
+                    <tr><th>Fecha</th><th>Tipo</th><th>Campaña / potrero</th><th>Autor</th><th>Fotos</th><th>Estado</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var evento in Filtered)
+                    {
+                        <tr class="@(evento.Estado == EstadoEvento.Anulado ? "row-muted" : null)">
+                            <td>@evento.Fecha.ToString("dd/MM/yyyy")</td>
+                            <td>@(evento.TipoEventoNombre ?? "—")</td>
+                            <td>@ContextoTexto(evento.CampanaPotreroId)</td>
+                            <td>@(evento.RegistradoPor ?? "—")</td>
+                            <td>@evento.Fotografias.Count</td>
+                            <td>@evento.Estado</td>
+                            <td class="actions">
+                                <button @onclick="() => VerEvento(evento.Id)">Ver</button>
+                                @if (Auth.CanManage(SigaModule.Eventos) && evento.Estado == EstadoEvento.Registrado)
+                                {
+                                    <button @onclick="() => EditEvento(evento.Id)">Editar</button>
+                                    <button class="destructive" @onclick="() => BeginAnular(evento.Id)">Anular</button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
         }
 
         @if (anularId is Guid anularEventoId)
         {
+            @* La anulación es lógica: exige motivo y conserva el evento. *@
             <div class="inline-confirm">
                 <p><strong>Anular evento</strong> — indicá el motivo. La información no se elimina.</p>
                 <input @bind="anularMotivo" placeholder="Motivo de anulación" />
@@ -120,6 +128,7 @@
 
     @if (Auth.CanManage(SigaModule.Eventos))
     {
+        @* Formulario compartido con la página de edición; incluye carga de fotos. *@
         <SidePanel IsOpen="formOpen" Title="@(editModel.Id == Guid.Empty ? "Registrar evento" : "Editar evento")" OnClose="Cancel">
             <EventoForm Model="editModel"
                         Campanas="campanas"
@@ -135,6 +144,7 @@
 
     @if (selectedEvento is not null)
     {
+        @* Detalle del evento con GPS y galería; las imágenes llegan como data: URL. *@
         <section class="card">
             <div class="card-header">
                 <div>
@@ -151,6 +161,18 @@
                 </div>
                 <button @onclick="() => selectedEvento = null">Cerrar</button>
             </div>
+
+            @* Mapa de solo lectura con la ubicación registrada del evento. *@
+            @if (selectedEvento.Latitud is double latitudMapa && selectedEvento.Longitud is double longitudMapa)
+            {
+                <div class="evento-mapa">
+                    <MapaUbicacion Latitud="@latitudMapa" Longitud="@longitudMapa" Editable="false" />
+                    <p class="field-help">
+                        <a href="https://www.openstreetmap.org/?mlat=@CoordenadaUrl(latitudMapa)&amp;mlon=@CoordenadaUrl(longitudMapa)#map=15/@CoordenadaUrl(latitudMapa)/@CoordenadaUrl(longitudMapa)"
+                           target="_blank" rel="noopener">Ver en OpenStreetMap</a>
+                    </p>
+                </div>
+            }
 
             @if (selectedEvento.Fotografias.Count == 0)
             {
@@ -189,6 +211,7 @@
 
             @if (ocultarId is Guid ocultarFotoId)
             {
+                @* Ocultar no borra el archivo: solo lo excluye de la API y deja motivo. *@
                 <div class="inline-confirm">
                     <p><strong>Ocultar fotografía</strong> — indicá el motivo. El archivo se conserva.</p>
                     <input @bind="ocultarMotivo" placeholder="Motivo de ocultamiento" />
@@ -203,6 +226,7 @@
 
     @if (Auth.CanManage(SigaModule.Eventos))
     {
+        @* Carga masiva: genera un evento independiente por cada potrero elegido. *@
         <details class="card bulk-card">
             <summary><strong>Registrar el mismo evento en varios potreros</strong></summary>
             <p class="field-help">Se crea un evento independiente por potrero, tal como exige el relevamiento en campo.</p>
@@ -259,6 +283,7 @@
 </RoleGuard>
 
 @code {
+    // Listas descargadas de la API y estado del formulario/detalle.
     private IReadOnlyList<EventoDto> eventos = [];
     private IReadOnlyList<TipoEventoDto> tiposEvento = [];
     private IReadOnlyList<CampanaDto> campanas = [];
@@ -275,11 +300,13 @@
     private Guid? anularId;
     private string anularMotivo = string.Empty;
 
+    // Ocultamiento de fotos y caché de imágenes ya descargadas (data: URL).
     private Guid? ocultarId;
     private long ocultarVersion;
     private string ocultarMotivo = string.Empty;
     private readonly Dictionary<Guid, string?> fotoUrls = [];
 
+    // Datos del formulario de carga masiva y de los potreros seleccionados.
     private Guid bulkTipoEventoId = Guid.Empty;
     private DateTime bulkFecha = SigaTime.TodayLocal;
     private string bulkDescripcion = string.Empty;
@@ -338,15 +365,10 @@
 
         try
         {
-            var eventosTask = EventoService.GetAllAsync(incluirAnulados: true);
-            var tiposTask = TipoEventoService.GetAllAsync(incluirInactivos: true);
-            var campanasTask = CampanaService.GetAllAsync(incluirAnuladas: false);
-
-            await Task.WhenAll(eventosTask, tiposTask, campanasTask);
-
-            eventos = await eventosTask;
-            tiposEvento = await tiposTask;
-            campanas = await campanasTask;
+            // Se incluyen anulados para poder mostrarlos atenuados, no para operar.
+            eventos = await EventoService.GetAllAsync(incluirAnulados: true);
+            tiposEvento = await TipoEventoService.GetAllAsync(incluirInactivos: true);
+            campanas = await CampanaService.GetAllAsync(incluirAnuladas: false);
 
             if (selectedEvento is not null)
             {
@@ -408,6 +430,8 @@
             return;
         }
 
+        // Un <img src> directo no puede enviar el bearer token; por eso se descarga
+        // cada foto de forma autenticada y se muestra como data: URL.
         foreach (var foto in evento.Fotografias)
         {
             fotoUrls[foto.Id] = await FotografiaService.ObtenerDataUrlAsync(foto);
@@ -428,6 +452,7 @@
 
         try
         {
+            // Alta: primero el evento y después sus fotos (requieren el Id creado).
             if (model.Id == Guid.Empty)
             {
                 var creado = await EventoService.CreateAsync(new CrearEventoDto
@@ -567,6 +592,7 @@
 
         try
         {
+            // Valida lo mínimo en cliente; la API repite las validaciones.
             if (bulkTipoEventoId == Guid.Empty)
             {
                 throw new InvalidOperationException("Seleccioná un tipo de evento.");
@@ -600,6 +626,10 @@
     }
 
     private static EventoFormModel NewModel() => new() { Fecha = SigaTime.TodayLocal };
+
+    // Las URLs de OpenStreetMap necesitan punto decimal, sin importar la cultura.
+    private static string CoordenadaUrl(double valor) =>
+        valor.ToString("0.######", CultureInfo.InvariantCulture);
 
     private string ContextoTexto(Guid id)
     {

@@ -8,6 +8,12 @@
 @using ObligatorioFrontEnd.Api.Contratos
 @using ObligatorioFrontEnd.Models
 
+@*
+    Página: Cultivos (/cultivos)
+    Catálogo de cultivos de la empresa activa, usado al crear campañas.
+    Solo administradores e ingenieros agrónomos pueden modificarlo.
+*@
+
 <PageTitle>Cultivos | SIGA</PageTitle>
 
 <RoleGuard Module="SigaModule.Catalogos">
@@ -34,6 +40,7 @@
             <h2>Cultivos (@cultivos.Count)</h2>
         </div>
 
+        @* Catálogo de la empresa activa; los inactivos se muestran atenuados. *@
         @if (cargando && cultivos.Count == 0)
         {
             <p>Cargando...</p>
@@ -75,6 +82,7 @@
     </section>
     @if (CanManage)
     {
+        @* Alta/edición mínima: nombre y estado. *@
         <SidePanel IsOpen="formOpen" Title="@(editingId is null ? "Nuevo cultivo" : "Editar cultivo")" OnClose="Limpiar">
             <EditForm Model="model" OnValidSubmit="Guardar">
                 <DataAnnotationsValidator />
@@ -120,6 +128,7 @@
 
         try
         {
+            // La API no filtra por empresa en este endpoint; se hace acá.
             var lista = await CultivoService.GetAllAsync(incluirInactivos: true);
             var activa = Contexto.EmpresaActivaId;
             cultivos = activa is Guid empresaId
@@ -171,6 +180,7 @@
 
         try
         {
+            // Alta en la empresa activa o edición con la versión leída.
             if (editingId is Guid id)
             {
                 var actualizado = await CultivoService.UpdateAsync(new ActualizarCultivoDto

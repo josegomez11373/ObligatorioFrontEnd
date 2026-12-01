@@ -1,10 +1,15 @@
 @inherits LayoutComponentBase
 @implements IDisposable
-@implements IAsyncDisposable
 @inject IAuthService Auth
 @inject IContextoEmpresa Contexto
 @inject NavigationManager Navigation
-@inject IJSRuntime JS
+
+@*
+    Layout principal de la aplicación autenticada.
+    Contiene la navegación lateral (oculta módulos sin permiso), el selector de
+    empresa activa, el resumen del usuario y el contenedor de cada página.
+    Sin sesión redirige a /login.
+*@
 
 @if (Auth.CurrentUser is null)
 {
@@ -13,22 +18,14 @@
 else
 {
     <div class="siga-shell">
-        <div class="nav-backdrop @(menuAbierto ? "is-open" : null)" @onclick="CerrarMenu" aria-hidden="true"></div>
+        <aside class="sidebar">
+            <a class="brand" href="/" aria-label="SIGA inicio">
+                <span class="brand-mark">S</span>
+                <span><strong>SIGA</strong><small>Gestión agropecuaria</small></span>
+            </a>
 
-        <aside class="sidebar @(menuAbierto ? "is-open" : null)"
-               @ref="panelNav"
-               tabindex="-1"
-               aria-label="Navegación"
-               @onkeydown="HandleNavKeyDown">
-            <div class="sidebar__bar">
-                <a class="brand" href="/" aria-label="SIGA inicio">
-                    <span class="brand-mark">S</span>
-                    <span><strong>SIGA</strong><small>Gestión agropecuaria</small></span>
-                </a>
-                <button class="icon-button nav-close" type="button" aria-label="Cerrar menú" @onclick="CerrarMenu">✕</button>
-            </div>
-
-            <nav class="main-nav" aria-label="Navegación principal" @onclick="CerrarMenu">
+            <nav class="main-nav" aria-label="Navegación principal">
+                @* Cada enlace se muestra solo si el rol puede ver ese módulo. *@
                 <NavLink href="/" Match="NavLinkMatch.All"><span>▦</span> Resumen</NavLink>
                 @if (Auth.CanView(SigaModule.Empresas))
                 {
@@ -38,7 +35,7 @@ else
                 {
                     <NavLink href="/establecimientos"><span>⌂</span> Establecimientos</NavLink>
                     <NavLink href="/potreros"><span>⬚</span> Potreros</NavLink>
-                    <NavLink href="/mapa"><span>⌖</span> Mapa</NavLink>
+                    <NavLink href="/mapa"><span>◎</span> Mapa</NavLink>
                     @if (Auth.CanView(SigaModule.Campanas))
                     {
                         <NavLink href="/campanas"><span>◌</span> Campañas</NavLink>
@@ -96,17 +93,6 @@ else
             </div>
         </aside>
 
-        <header class="mobile-topbar">
-            <button class="nav-toggle" type="button" aria-label="Abrir menú" aria-expanded="@AriaBool(menuAbierto)" @ref="botonMenu" @onclick="AbrirMenu">
-                <span aria-hidden="true">☰</span>
-            </button>
-            <a class="brand brand--compact" href="/" aria-label="SIGA inicio" @onclick="CerrarMenu">
-                <span class="brand-mark brand-mark--compact">S</span>
-                <span><strong>SIGA</strong></span>
-            </a>
-            <span class="mobile-topbar__user" title="@Auth.CurrentUser?.Name @Auth.CurrentUser?.Role.DisplayName()">@Auth.CurrentUser?.Initials</span>
-        </header>
-
         <main class="page-content" style="--section-index: '@IndiceSeccion'">
             @Body
         </main>
@@ -125,88 +111,12 @@ else
         Auth.StateChanged += HandleAuthenticationChanged;
         Auth.Expirada += HandleExpirada;
         Contexto.Cambiada += HandleContextChanged;
-        Navigation.LocationChanged += HandleLocationChanged;
 
         if (!Auth.IsAuthenticated)
         {
             Navigation.NavigateTo("/login", replace: true);
         }
     }
-
-    private bool menuAbierto;
-    private bool enfocarMenu;
-    private bool scrollBloqueado;
-    private ElementReference panelNav;
-    private ElementReference botonMenu;
-    private IJSObjectReference? moduloUi;
-
-    private void AbrirMenu()
-    {
-        menuAbierto = true;
-        enfocarMenu = true;
-    }
-
-    private void CerrarMenu() => menuAbierto = false;
-
-    /// <summary>
-    /// Escape cierra el menú y devuelve el foco al botón ☰, igual que el panel
-    /// lateral. Sin esto el menú móvil solo se cerraba con el mouse.
-    /// </summary>
-    private async Task HandleNavKeyDown(KeyboardEventArgs args)
-    {
-        if (args.Key != "Escape")
-        {
-            return;
-        }
-
-        CerrarMenu();
-        StateHasChanged();
-
-        try
-        {
-            await botonMenu.FocusAsync();
-        }
-        catch (InvalidOperationException)
-        {
-            // El circuito se desconectó; el menú se cerrará con la navegación.
-        }
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (menuAbierto && enfocarMenu)
-        {
-            enfocarMenu = false;
-
-            try
-            {
-                await panelNav.FocusAsync();
-            }
-            catch (InvalidOperationException)
-            {
-                // El circuito se desconectó; no hay nada que enfocar.
-            }
-        }
-
-        if (menuAbierto == scrollBloqueado)
-        {
-            return;
-        }
-
-        scrollBloqueado = menuAbierto;
-
-        try
-        {
-            moduloUi ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/ui.js");
-            await moduloUi.InvokeVoidAsync("bloquearScroll", menuAbierto);
-        }
-        catch (JSDisconnectedException)
-        {
-            // El circuito se desconectó; el bloqueo de scroll ya no importa.
-        }
-    }
-
-    private static string AriaBool(bool valor) => valor ? "true" : "false";
 
     /// <summary>
     /// Folio editorial de la sección. Se expone como variable CSS en
@@ -222,30 +132,22 @@ else
         "empresas" => "02",
         "establecimientos" => "03",
         "potreros" => "04",
-        "mapa" => "05",
-        "campanas" => "06",
-        "eventos" => "07",
-        "historial" => "08",
-        "tareas" => "09",
-        "cultivos" => "10",
-        "catalogos" => "11",
-        "tipos-evento" => "12",
-        "tipos-tarea" => "13",
-        "insumos" => "14",
-        "maquinaria" => "15",
-        "contratistas" => "16",
-        "reportes" => "17",
-        "usuarios" => "18",
-        "auditoria" => "19",
+        "campanas" => "05",
+        "eventos" => "06",
+        "historial" => "07",
+        "tareas" => "08",
+        "cultivos" => "09",
+        "catalogos" => "10",
+        "tipos-evento" => "11",
+        "tipos-tarea" => "12",
+        "insumos" => "13",
+        "maquinaria" => "14",
+        "contratistas" => "15",
+        "reportes" => "16",
+        "usuarios" => "17",
+        "auditoria" => "18",
         _ => "—"
     };
-
-    private void HandleLocationChanged(object? sender, LocationChangedEventArgs args) =>
-        InvokeAsync(() =>
-        {
-            menuAbierto = false;
-            StateHasChanged();
-        });
 
     private async Task Logout()
     {
@@ -278,23 +180,5 @@ else
         Auth.StateChanged -= HandleAuthenticationChanged;
         Auth.Expirada -= HandleExpirada;
         Contexto.Cambiada -= HandleContextChanged;
-        Navigation.LocationChanged -= HandleLocationChanged;
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        Dispose();
-
-        if (moduloUi is not null)
-        {
-            try
-            {
-                await moduloUi.DisposeAsync();
-            }
-            catch (JSDisconnectedException)
-            {
-                // El circuito ya se cerró; el módulo lo libera el navegador.
-            }
-        }
     }
 }

@@ -1,19 +1,25 @@
+// Punto de entrada de SIGA (Blazor Server).
+// Registra el cliente HTTP de ApiSiga, los adaptadores por módulo, la sesión,
+// la empresa activa y el pipeline mínimo de la aplicación.
 using System.Globalization;
 using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage;
 using ObligatorioFrontEnd.Api;
 using ObligatorioFrontEnd.Components;
 using ObligatorioFrontEnd.Services;
 
+// Cultura única para todo el frontend: fechas, números y moneda de Uruguay.
 var culture = CultureInfo.GetCultureInfo("es-UY");
 CultureInfo.DefaultThreadCurrentCulture = culture;
 CultureInfo.DefaultThreadCurrentUICulture = culture;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// Blazor Server interactivo: cada pestaña abre un circuito propio en el servidor.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
+// El login de demostración sigue disponible mientras no se configure la API.
+builder.Services.AddScoped<DemoAuthService>();
 builder.Services.AddScoped<TokenStore>();
 builder.Services.AddScoped<CacheDatos>();
 builder.Services.AddScoped<NotificadorDatos>();
@@ -50,8 +56,20 @@ builder.Services.AddHttpClient<ClienteApi>(http =>
 });
 
 builder.Services.AddScoped<SesionService>();
-builder.Services.AddScoped<IAuthService>(sp => sp.GetRequiredService<SesionService>());
 
+// ApiSiga:UseApi decide únicamente si el login usa la API real o el usuario demo.
+var useApi = builder.Configuration.GetValue<bool>("ApiSiga:UseApi");
+
+if (useApi)
+{
+    builder.Services.AddScoped<IAuthService>(sp => sp.GetRequiredService<SesionService>());
+}
+else
+{
+    builder.Services.AddScoped<IAuthService>(sp => sp.GetRequiredService<DemoAuthService>());
+}
+
+// Adaptadores HTTP por módulo: única capa que conoce las rutas de ApiSiga.
 builder.Services.AddScoped<ServicioEmpresasApi>();
 builder.Services.AddScoped<ServicioEstablecimientosApi>();
 builder.Services.AddScoped<ServicioGeoEstablecimientos>();
@@ -70,6 +88,7 @@ builder.Services.AddScoped<ServicioContratistasApi>();
 builder.Services.AddScoped<ServicioAuditoriaApi>();
 builder.Services.AddScoped<ServicioReportesApi>();
 
+// Las páginas dependen de las interfaces; esta es la única tabla de resolución.
 builder.Services.AddScoped<IServicioEmpresas>(sp => sp.GetRequiredService<ServicioEmpresasApi>());
 builder.Services.AddScoped<IServicioEstablecimientos>(sp => sp.GetRequiredService<ServicioEstablecimientosApi>());
 builder.Services.AddScoped<IServicioGeoEstablecimientos>(sp => sp.GetRequiredService<ServicioGeoEstablecimientos>());
@@ -88,11 +107,12 @@ builder.Services.AddScoped<IServicioContratistas>(sp => sp.GetRequiredService<Se
 builder.Services.AddScoped<IServicioAuditoria>(sp => sp.GetRequiredService<ServicioAuditoriaApi>());
 builder.Services.AddScoped<IServicioReportes>(sp => sp.GetRequiredService<ServicioReportesApi>());
 
+// El alcance del usuario (empresa/establecimientos) también sale de la sesión.
 builder.Services.AddScoped<IUserScope>(sp => sp.GetRequiredService<IAuthService>());
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+// Pipeline HTTP: errores, redirección a HTTPS y recursos estáticos.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
@@ -107,6 +127,7 @@ app.UseAntiforgery();
 
 app.MapStaticAssets();
 
+// Las rutas Razor se sirven con interactividad del lado del servidor.
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
