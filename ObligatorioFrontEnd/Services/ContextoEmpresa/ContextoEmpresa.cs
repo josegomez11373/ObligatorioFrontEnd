@@ -11,6 +11,7 @@ public sealed class ContextoEmpresa : IContextoEmpresa
     private readonly IServicioEmpresas _empresas;
     private readonly NotificadorDatos _notificador;
     private readonly ProtectedSessionStorage _storage;
+    private readonly CacheDatos _cache;
 
     private readonly List<EmpresaDto> _disponibles = [];
 
@@ -18,12 +19,14 @@ public sealed class ContextoEmpresa : IContextoEmpresa
         IAuthService auth,
         IServicioEmpresas empresas,
         NotificadorDatos notificador,
-        ProtectedSessionStorage storage)
+        ProtectedSessionStorage storage,
+        CacheDatos cache)
     {
         _auth = auth;
         _empresas = empresas;
         _notificador = notificador;
         _storage = storage;
+        _cache = cache;
 
         // Si se crea o desactiva una empresa, el selector del administrador general
         // debe reflejarlo sin exigir recargar la página.
@@ -67,6 +70,7 @@ public sealed class ContextoEmpresa : IContextoEmpresa
     {
         var usuario = _auth.CurrentUser;
         _disponibles.Clear();
+        _cache.Limpiar();
 
         if (usuario is null)
         {
@@ -120,6 +124,7 @@ public sealed class ContextoEmpresa : IContextoEmpresa
         }
 
         EmpresaActivaId = empresaId;
+        _cache.Limpiar();
         await GuardarEmpresaRecordadaAsync(empresaId);
         Cambiada?.Invoke();
         _notificador.Notificar(ModulosDatos.EmpresaActiva);
@@ -139,6 +144,7 @@ public sealed class ContextoEmpresa : IContextoEmpresa
 
     public void Limpiar()
     {
+        _cache.Limpiar();
         _disponibles.Clear();
         EmpresaActivaId = null;
         _ = BorrarEmpresaRecordadaAsync();

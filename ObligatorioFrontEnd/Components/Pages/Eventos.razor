@@ -10,6 +10,7 @@
 @inject IAuthService Auth
 @inject NavigationManager Navigation
 
+@using ObligatorioFrontEnd.Api
 @using ObligatorioFrontEnd.Api.Contratos
 @using ObligatorioFrontEnd.Models
 @using System.Globalization
@@ -43,6 +44,27 @@
     @if (!string.IsNullOrWhiteSpace(pageError))
     {
         <p class="form-error" role="alert">@pageError</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(avisoTipos))
+    {
+        <p class="form-success" role="status">@avisoTipos</p>
+    }
+
+    @if (!cargando && tiposEvento.Count == 0)
+    {
+        @* Sin tipos de evento el alta no puede completarse; se explica el motivo. *@
+        <p class="form-error" role="alert">
+            No hay tipos de evento configurados para la empresa activa, por lo que no se pueden registrar eventos.
+            @if (Auth.CanView(SigaModule.Catalogos))
+            {
+                <a href="/tipos-evento">Gestionar tipos de evento</a>
+            }
+            else
+            {
+                <span>Pedile a un administrador que configure el catálogo de tipos de evento.</span>
+            }
+        </p>
     }
 
     <section class="card">
@@ -287,6 +309,10 @@
     private IReadOnlyList<EventoDto> eventos = [];
     private IReadOnlyList<TipoEventoDto> tiposEvento = [];
     private IReadOnlyList<CampanaDto> campanas = [];
+    private string? avisoTipos;
+
+    // Evita reintentar la creación automática de tipos para la misma empresa.
+    private readonly HashSet<Guid> tiposAutoIntentados = [];
     private EventoFormModel editModel = NewModel();
     private EventoDto? selectedEvento;
     private string? formError;
@@ -368,6 +394,7 @@
             // Se incluyen anulados para poder mostrarlos atenuados, no para operar.
             eventos = await EventoService.GetAllAsync(incluirAnulados: true);
             tiposEvento = await TipoEventoService.GetAllAsync(incluirInactivos: true);
+            await AsegurarTiposEventoAsync();
             campanas = await CampanaService.GetAllAsync(incluirAnuladas: false);
 
             if (selectedEvento is not null)
@@ -383,6 +410,44 @@
         finally
         {
             cargando = false;
+        }
+    }
+
+    private async Task AsegurarTiposEventoAsync()
+    {
+        // Un Ingeniero no entra a gestionar catálogos desde el menú, pero la API sí
+        // se lo permite: si su empresa no tiene tipos, se crean los básicos una vez.
+        if (tiposEvento.Count > 0 ||
+            Auth.CurrentUser is not { Role: UserRole.IngenieroAgronomo } ||
+            Contexto.EmpresaActivaId is not Guid empresaId ||
+            !tiposAutoIntentados.Add(empresaId))
+        {
+            return;
+        }
+
+        var creados = new List<string>();
+
+        foreach (var nombre in new[] { "Siembra", "Aplicación", "Cosecha" })
+        {
+            try
+            {
+                await TipoEventoService.CreateAsync(new CrearTipoEventoDto
+                {
+                    EmpresaId = empresaId,
+                    Nombre = nombre
+                });
+                creados.Add(nombre);
+            }
+            catch (ApiException ex) when (ex.Status is 400 or 403 or 409)
+            {
+                // Ya existía o el usuario no puede crearlo: no bloquea el resto.
+            }
+        }
+
+        if (creados.Count > 0)
+        {
+            tiposEvento = await TipoEventoService.GetAllAsync(incluirInactivos: true);
+            avisoTipos = $"Se crearon automáticamente los tipos de evento {string.Join(", ", creados)} para la empresa activa.";
         }
     }
 

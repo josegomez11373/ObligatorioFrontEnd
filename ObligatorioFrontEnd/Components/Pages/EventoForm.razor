@@ -37,6 +37,10 @@
                 <option value="@tipo.Id">@tipo.Nombre</option>
             }
         </InputSelect>
+        @if (TiposEvento.Count == 0)
+        {
+            <p class="form-error" role="alert">No hay tipos de evento disponibles para la empresa activa; no se puede guardar el evento.</p>
+        }
     </div>
 
     <div class="form-field">

@@ -157,7 +157,7 @@ public sealed class SesionServiceTests
         var almacen = new AlmacenSesiones();
         var storage = AlmacenamientoFalso.Crear();
         var persistencia = new SesionPersistencia(almacen, storage);
-        var sesion = new SesionService(entorno.Api, entorno.Token, persistencia);
+        var sesion = new SesionService(entorno.Api, entorno.Token, persistencia, entorno.Cache);
 
         return (sesion, entorno.Token, entorno);
     }
