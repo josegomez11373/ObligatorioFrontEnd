@@ -49,12 +49,13 @@ public sealed class PermissionsTests
     }
 
     [Fact]
-    public void Contratista_SoloAccedeAHistorial()
+    public void RolesDeAppMovil_NoAccedenANingunModuloWeb()
     {
-        var visibles = Modulos.Where(modulo => Permissions.CanView(UserRole.Contratista, modulo)).ToArray();
-
-        Assert.Equal(new[] { SigaModule.Historial }, visibles);
-        Assert.False(Permissions.CanManage(UserRole.Contratista, SigaModule.Tareas));
+        foreach (var rol in new[] { UserRole.OperarioCampo, UserRole.Contratista })
+        {
+            Assert.All(Modulos, modulo => Assert.False(Permissions.CanView(rol, modulo)));
+            Assert.All(Modulos, modulo => Assert.False(Permissions.CanManage(rol, modulo)));
+        }
     }
 
     [Fact]
@@ -124,15 +125,8 @@ public sealed class PermissionsTests
             SigaModule.Insumos,
             SigaModule.Maquinaria
         ],
-        UserRole.OperarioCampo =>
-        [
-            SigaModule.Establecimientos,
-            SigaModule.Potreros,
-            SigaModule.Campanas,
-            SigaModule.Eventos,
-            SigaModule.Historial
-        ],
-        UserRole.Contratista => [SigaModule.Historial],
+        UserRole.OperarioCampo => [],
+        UserRole.Contratista => [],
         _ => []
     };
 
@@ -165,7 +159,7 @@ public sealed class PermissionsTests
             SigaModule.Eventos,
             SigaModule.Tareas
         ],
-        UserRole.OperarioCampo => [SigaModule.Eventos],
+        UserRole.OperarioCampo => [],
         UserRole.Contratista => [],
         _ => []
     };

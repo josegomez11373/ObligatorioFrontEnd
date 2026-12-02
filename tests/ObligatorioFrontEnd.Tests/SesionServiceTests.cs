@@ -85,16 +85,32 @@ public sealed class SesionServiceTests
     public async Task CanViewYCanManage_DeleganEnLaMatrizDePermisos()
     {
         var (sesion, _, _) = CrearSesion(_ => RespuestaLogin(
-            rol: "Contratista",
-            etiqueta: "Agro del Sur · tareas asignadas"));
+            rol: "IngenieroAgronomo",
+            etiqueta: "Agro del Sur"));
 
-        await sesion.LoginAsync("contratista@siga.demo", "siga2026");
+        await sesion.LoginAsync("ingeniero@siga.demo", "siga2026");
 
         Assert.False(sesion.CanView(SigaModule.Tareas));
         Assert.True(sesion.CanView(SigaModule.Historial));
         Assert.False(sesion.CanView(SigaModule.Empresas));
-        Assert.False(sesion.CanView(SigaModule.Eventos));
-        Assert.False(sesion.CanManage(SigaModule.Eventos));
+        Assert.True(sesion.CanView(SigaModule.Eventos));
+        Assert.True(sesion.CanManage(SigaModule.Eventos));
+    }
+
+    [Theory]
+    [InlineData("OperarioCampo")]
+    [InlineData("Contratista")]
+    public async Task LoginAsync_RolDeAppMovil_EsRechazado(string rol)
+    {
+        var (sesion, token, _) = CrearSesion(_ => RespuestaLogin(rol: rol));
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => sesion.LoginAsync("usuario@siga.demo", "siga2026"));
+
+        Assert.Contains("app móvil", ex.Message);
+        Assert.False(sesion.IsAuthenticated);
+        Assert.Null(sesion.CurrentUser);
+        Assert.Null(token.Token);
     }
 
     [Fact]

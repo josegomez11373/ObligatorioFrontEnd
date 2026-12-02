@@ -25,38 +25,47 @@ public enum SigaModule
 /// </summary>
 public static class Permissions
 {
-    public static bool CanView(UserRole role, SigaModule module) => module switch
-    {
-        SigaModule.Empresas => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa,
-        SigaModule.Usuarios => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa,
-        SigaModule.Establecimientos => role is not UserRole.Contratista,
-        SigaModule.Potreros => role is not UserRole.Contratista,
-        SigaModule.Campanas => role is not UserRole.Contratista,
-        SigaModule.Eventos => role is not UserRole.Contratista,
-        SigaModule.Tareas => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa,
-        SigaModule.Historial => true,
-        SigaModule.Catalogos => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa or UserRole.IngenieroAgronomo,
-        SigaModule.Reportes => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa or UserRole.IngenieroAgronomo,
-        SigaModule.Auditoria => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa,
-        SigaModule.Insumos => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa or UserRole.IngenieroAgronomo,
-        SigaModule.Maquinaria => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa or UserRole.IngenieroAgronomo,
-        _ => false
-    };
+    public static bool CanView(UserRole role, SigaModule module) =>
+        TieneAccesoWeb(role) && module switch
+        {
+            SigaModule.Empresas => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa,
+            SigaModule.Usuarios => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa,
+            SigaModule.Establecimientos => true,
+            SigaModule.Potreros => true,
+            SigaModule.Campanas => true,
+            SigaModule.Eventos => true,
+            SigaModule.Tareas => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa,
+            SigaModule.Historial => true,
+            SigaModule.Catalogos => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa or UserRole.IngenieroAgronomo,
+            SigaModule.Reportes => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa or UserRole.IngenieroAgronomo,
+            SigaModule.Auditoria => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa,
+            SigaModule.Insumos => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa or UserRole.IngenieroAgronomo,
+            SigaModule.Maquinaria => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa or UserRole.IngenieroAgronomo,
+            _ => false
+        };
 
-    public static bool CanManage(UserRole role, SigaModule module) => module switch
-    {
-        SigaModule.Empresas => role == UserRole.AdministradorGeneral,
-        SigaModule.Usuarios => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa,
-        SigaModule.Establecimientos => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa,
-        SigaModule.Potreros => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa,
-        SigaModule.Campanas => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa or UserRole.IngenieroAgronomo,
-        SigaModule.Eventos => role is UserRole.IngenieroAgronomo or UserRole.OperarioCampo,
-        SigaModule.Tareas => CanCreateTarea(role),
-        SigaModule.Catalogos => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa,
-        SigaModule.Insumos => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa,
-        SigaModule.Maquinaria => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa,
-        _ => false
-    };
+    public static bool CanManage(UserRole role, SigaModule module) =>
+        TieneAccesoWeb(role) && module switch
+        {
+            SigaModule.Empresas => role == UserRole.AdministradorGeneral,
+            SigaModule.Usuarios => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa,
+            SigaModule.Establecimientos => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa,
+            SigaModule.Potreros => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa,
+            SigaModule.Campanas => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa or UserRole.IngenieroAgronomo,
+            SigaModule.Eventos => role == UserRole.IngenieroAgronomo,
+            SigaModule.Tareas => CanCreateTarea(role),
+            SigaModule.Catalogos => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa,
+            SigaModule.Insumos => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa,
+            SigaModule.Maquinaria => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa,
+            _ => false
+        };
+
+    /// <summary>
+    /// Operario de Campo y Contratista se administran como usuarios, pero su
+    /// operación diaria vive en la app móvil: no acceden a ningún módulo web.
+    /// </summary>
+    private static bool TieneAccesoWeb(UserRole role) =>
+        role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa or UserRole.IngenieroAgronomo;
 
     public static bool CanManageCultivos(UserRole role) =>
         role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa or UserRole.IngenieroAgronomo;

@@ -29,7 +29,5 @@ public static class SeedIds
     public static readonly Guid UsuarioAdmin = new("15151515-1515-1515-1515-151515151515");
     public static readonly Guid UsuarioEmpresa = new("16161616-1616-1616-1616-161616161616");
     public static readonly Guid UsuarioIngeniero = new("17171717-1717-1717-1717-171717171717");
-    public static readonly Guid UsuarioOperario = new("18181818-1818-1818-1818-181818181818");
     public static readonly Guid UsuarioEmpresa2 = new("19191919-1919-1919-1919-191919191919");
-    public static readonly Guid UsuarioContratista = new("20202020-2020-2020-2020-202020202020");
 }

@@ -17,9 +17,7 @@ public sealed class DemoAuthService : IAuthService
         new() { Id = SeedIds.UsuarioAdmin, Email = "admin@siga.demo", Nombre = "Lucía Pereira", Rol = UserRole.AdministradorGeneral },
         new() { Id = SeedIds.UsuarioEmpresa, Email = "empresa@siga.demo", Nombre = "Martín Silva", Rol = UserRole.AdministradorEmpresa, EmpresaId = SeedIds.AgroDelSur },
         new() { Id = SeedIds.UsuarioIngeniero, Email = "ingeniero@siga.demo", Nombre = "Valentina Costa", Rol = UserRole.IngenieroAgronomo, EmpresaId = SeedIds.AgroDelSur },
-        new() { Id = SeedIds.UsuarioOperario, Email = "operario@siga.demo", Nombre = "Diego Rodríguez", Rol = UserRole.OperarioCampo, EmpresaId = SeedIds.AgroDelSur, EstablecimientoIds = [SeedIds.LaEsperanza] },
-        new() { Id = SeedIds.UsuarioEmpresa2, Email = "empresa2@siga.demo", Nombre = "Sofía Méndez", Rol = UserRole.AdministradorEmpresa, EmpresaId = SeedIds.CamposVerdes },
-        new() { Id = SeedIds.UsuarioContratista, Email = "contratista@siga.demo", Nombre = "Nicolás Torres", Rol = UserRole.Contratista, EmpresaId = SeedIds.AgroDelSur }
+        new() { Id = SeedIds.UsuarioEmpresa2, Email = "empresa2@siga.demo", Nombre = "Sofía Méndez", Rol = UserRole.AdministradorEmpresa, EmpresaId = SeedIds.CamposVerdes }
     ];
 
     public DemoAuthService(SesionPersistencia persistencia)

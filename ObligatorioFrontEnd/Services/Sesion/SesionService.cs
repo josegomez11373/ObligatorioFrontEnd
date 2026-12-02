@@ -74,6 +74,12 @@ public sealed class SesionService : IAuthService
             return false;
         }
 
+        if (respuesta.Usuario.Rol is RolApi.OperarioCampo or RolApi.Contratista)
+        {
+            throw new InvalidOperationException(
+                "Este rol utiliza la app móvil de SIGA. Iniciá sesión desde la aplicación móvil.");
+        }
+
         _cache.Limpiar();
         _token.Guardar(respuesta.Token);
         CurrentUser = AModelo(respuesta.Usuario);
@@ -105,6 +111,12 @@ public sealed class SesionService : IAuthService
                 await _persistencia.OlvidarAsync();
             }
 
+            return false;
+        }
+
+        if (sesion.Usuario.Rol is RolApi.OperarioCampo or RolApi.Contratista)
+        {
+            await _persistencia.OlvidarAsync();
             return false;
         }
 
