@@ -16,8 +16,7 @@ public enum SigaModule
     Usuarios,
     Auditoria,
     Insumos,
-    Maquinaria,
-    Contratistas
+    Maquinaria
 }
 
 /// <summary>
@@ -41,7 +40,6 @@ public static class Permissions
         SigaModule.Auditoria => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa,
         SigaModule.Insumos => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa or UserRole.IngenieroAgronomo,
         SigaModule.Maquinaria => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa or UserRole.IngenieroAgronomo,
-        SigaModule.Contratistas => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa,
         _ => false
     };
 
@@ -57,7 +55,6 @@ public static class Permissions
         SigaModule.Catalogos => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa,
         SigaModule.Insumos => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa,
         SigaModule.Maquinaria => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa,
-        SigaModule.Contratistas => role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa,
         _ => false
     };
 

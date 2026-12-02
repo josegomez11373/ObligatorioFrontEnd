@@ -84,7 +84,6 @@ builder.Services.AddScoped<ServicioFotografiasApi>();
 builder.Services.AddScoped<ServicioTareasApi>();
 builder.Services.AddScoped<ServicioInsumosApi>();
 builder.Services.AddScoped<ServicioMaquinariaApi>();
-builder.Services.AddScoped<ServicioContratistasApi>();
 builder.Services.AddScoped<ServicioAuditoriaApi>();
 builder.Services.AddScoped<ServicioReportesApi>();
 
@@ -103,7 +102,6 @@ builder.Services.AddScoped<IServicioFotografias>(sp => sp.GetRequiredService<Ser
 builder.Services.AddScoped<IServicioTareas>(sp => sp.GetRequiredService<ServicioTareasApi>());
 builder.Services.AddScoped<IServicioInsumos>(sp => sp.GetRequiredService<ServicioInsumosApi>());
 builder.Services.AddScoped<IServicioMaquinaria>(sp => sp.GetRequiredService<ServicioMaquinariaApi>());
-builder.Services.AddScoped<IServicioContratistas>(sp => sp.GetRequiredService<ServicioContratistasApi>());
 builder.Services.AddScoped<IServicioAuditoria>(sp => sp.GetRequiredService<ServicioAuditoriaApi>());
 builder.Services.AddScoped<IServicioReportes>(sp => sp.GetRequiredService<ServicioReportesApi>());
 

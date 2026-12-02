@@ -5,7 +5,6 @@
 @inject IServicioCampanas CampanaService
 @inject IServicioEventos EventoService
 @inject IServicioUsuarios UserService
-@inject IServicioContratistas ContratistaService
 @inject IServicioInsumos InsumoService
 @inject IServicioMaquinaria MaquinariaService
 @inject IContextoEmpresa Contexto
@@ -222,7 +221,7 @@
 
             @if (CanPickExecutor && selected.Estado is EstadoTarea.Planificada or EstadoTarea.Asignada)
             {
-                @* Asignación a un operario de la empresa o a un contratista activo. *@
+                @* Asignación a un operario o contratista de la empresa. *@
                 <div class="inline-confirm">
                     <h3>Asignación</h3>
                     <div class="filter-row">
@@ -373,7 +372,6 @@
     private IReadOnlyList<InsumoDto> insumos = [];
     private IReadOnlyList<MaquinariaDto> maquinarias = [];
     private IReadOnlyList<UsuarioDto> usuarios = [];
-    private IReadOnlyList<ContratistaDto> contratistas = [];
     private TareaFormModel model = NewModel();
     private TareaDto? selected;
     private string? formError;
@@ -416,12 +414,8 @@
     private bool CanViewRecursos => CurrentRole is { } role
         && (role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa or UserRole.IngenieroAgronomo);
 
-    private bool CanViewContratistas => CurrentRole is { } role
-        && (role is UserRole.AdministradorGeneral or UserRole.AdministradorEmpresa);
-
-    // Asignar exige elegir entre operarios y contratistas, listados que solo
-    // consultan los administradores.
-    private bool CanPickExecutor => CanAssign && CanViewUsuarios && CanViewContratistas;
+    // Asignar exige elegir entre operarios y contratistas; ambos salen de Usuarios.
+    private bool CanPickExecutor => CanAssign && CanViewUsuarios;
 
     // El bloque de recursos depende de insumos y maquinaria.
     private bool CanRegisterResources => CanExecute && CanViewRecursos;
@@ -462,13 +456,12 @@
 
             var options = new List<(string, string)>();
             options.AddRange(usuarios
-                .Where(usuario => usuario.Rol == RolApi.OperarioCampo &&
-                                  usuario.Activo &&
-                                  usuario.EmpresaId == selected.EmpresaId)
-                .Select(usuario => ($"{TipoEjecutorTarea.Usuario}:{usuario.Id}", $"Operario · {usuario.Nombre}")));
-            options.AddRange(contratistas
-                .Where(contratista => contratista.EmpresaId == selected.EmpresaId && contratista.Activo)
-                .Select(contratista => ($"{TipoEjecutorTarea.Contratista}:{contratista.Id}", $"Contratista · {contratista.Nombre}")));
+                .Where(usuario => usuario.Activo &&
+                                  usuario.EmpresaId == selected.EmpresaId &&
+                                  usuario.Rol is RolApi.OperarioCampo or RolApi.Contratista)
+                .Select(usuario => (
+                    $"{TipoEjecutorTarea.Usuario}:{usuario.Id}",
+                    $"{(usuario.Rol == RolApi.OperarioCampo ? "Operario" : "Contratista")} · {usuario.Nombre}")));
             return options;
         }
     }
@@ -517,11 +510,6 @@
                 usuarios = await UserService.GetAllAsync(incluirInactivos: false);
             }
 
-            if (CanViewContratistas)
-            {
-                contratistas = await ContratistaService.GetAllAsync(incluirInactivos: false);
-            }
-
             if (selected is not null)
             {
                 selected = tareas.FirstOrDefault(tarea => tarea.Id == selected.Id);
@@ -543,7 +531,6 @@
             modulo != ModulosDatos.Eventos &&
             modulo != ModulosDatos.Insumos &&
             modulo != ModulosDatos.Maquinaria &&
-            modulo != ModulosDatos.Contratistas &&
             modulo != ModulosDatos.Usuarios &&
             modulo != ModulosDatos.Campanas &&
             modulo != ModulosDatos.EmpresaActiva)

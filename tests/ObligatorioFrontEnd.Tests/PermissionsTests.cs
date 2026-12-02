@@ -148,7 +148,6 @@ public sealed class PermissionsTests
             SigaModule.Catalogos,
             SigaModule.Insumos,
             SigaModule.Maquinaria,
-            SigaModule.Contratistas
         ],
         UserRole.AdministradorEmpresa =>
         [
@@ -159,7 +158,6 @@ public sealed class PermissionsTests
             SigaModule.Catalogos,
             SigaModule.Insumos,
             SigaModule.Maquinaria,
-            SigaModule.Contratistas
         ],
         UserRole.IngenieroAgronomo =>
         [

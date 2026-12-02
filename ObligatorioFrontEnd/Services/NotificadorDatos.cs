@@ -16,7 +16,6 @@ public static class ModulosDatos
     public const string Tareas = "tareas";
     public const string Insumos = "insumos";
     public const string Maquinaria = "maquinaria";
-    public const string Contratistas = "contratistas";
     public const string Auditoria = "auditoria";
     public const string Mapa = "mapa";
     public const string EmpresaActiva = "empresa-activa";
