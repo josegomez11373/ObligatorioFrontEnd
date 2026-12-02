@@ -23,20 +23,6 @@ public sealed class ServicioTiposEventoApi : IServicioTiposEvento
         return await _api.GetAsync<List<TipoEventoDto>>(ruta, cancellationToken);
     }
 
-    public async Task<TipoEventoDto?> GetByIdAsync(
-        Guid id,
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            return await _api.GetAsync<TipoEventoDto>($"/api/v1/tipos-evento/{id}", cancellationToken);
-        }
-        catch (ApiException ex) when (ex.Status == 404)
-        {
-            return null;
-        }
-    }
-
     public async Task<TipoEventoDto> CreateAsync(
         CrearTipoEventoDto dto,
         CancellationToken cancellationToken = default)

@@ -23,20 +23,6 @@ public sealed class ServicioUsuariosApi : IServicioUsuarios
         return await _api.GetAsync<List<UsuarioDto>>(ruta, cancellationToken);
     }
 
-    public async Task<UsuarioDto?> GetByIdAsync(
-        Guid id,
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            return await _api.GetAsync<UsuarioDto>($"/api/v1/usuarios/{id}", cancellationToken);
-        }
-        catch (ApiException ex) when (ex.Status == 404)
-        {
-            return null;
-        }
-    }
-
     public async Task<UsuarioDto> CreateAsync(
         CrearUsuarioDto dto,
         CancellationToken cancellationToken = default)

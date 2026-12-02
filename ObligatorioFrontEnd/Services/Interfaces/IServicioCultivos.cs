@@ -8,10 +8,6 @@ public interface IServicioCultivos
         bool incluirInactivos = false,
         CancellationToken cancellationToken = default);
 
-    Task<CultivoDto?> GetByIdAsync(
-        Guid id,
-        CancellationToken cancellationToken = default);
-
     Task<CultivoDto> CreateAsync(
         CrearCultivoDto dto,
         CancellationToken cancellationToken = default);

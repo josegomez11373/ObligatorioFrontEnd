@@ -8,10 +8,6 @@ public interface IServicioInsumos
         bool incluirInactivos = false,
         CancellationToken cancellationToken = default);
 
-    Task<InsumoDto?> GetByIdAsync(
-        Guid id,
-        CancellationToken cancellationToken = default);
-
     Task<InsumoDto> CreateAsync(
         CrearInsumoDto dto,
         CancellationToken cancellationToken = default);

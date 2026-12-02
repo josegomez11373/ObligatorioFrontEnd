@@ -8,10 +8,6 @@ public interface IServicioTiposTarea
         bool incluirInactivos = false,
         CancellationToken cancellationToken = default);
 
-    Task<TipoTareaDto?> GetByIdAsync(
-        Guid id,
-        CancellationToken cancellationToken = default);
-
     Task<TipoTareaDto> CreateAsync(
         CrearTipoTareaDto dto,
         CancellationToken cancellationToken = default);

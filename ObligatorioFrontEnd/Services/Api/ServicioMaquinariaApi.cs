@@ -23,20 +23,6 @@ public sealed class ServicioMaquinariaApi : IServicioMaquinaria
         return await _api.GetAsync<List<MaquinariaDto>>(ruta, cancellationToken);
     }
 
-    public async Task<MaquinariaDto?> GetByIdAsync(
-        Guid id,
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            return await _api.GetAsync<MaquinariaDto>($"/api/v1/maquinaria/{id}", cancellationToken);
-        }
-        catch (ApiException ex) when (ex.Status == 404)
-        {
-            return null;
-        }
-    }
-
     public async Task<MaquinariaDto> CreateAsync(
         CrearMaquinariaDto dto,
         CancellationToken cancellationToken = default)

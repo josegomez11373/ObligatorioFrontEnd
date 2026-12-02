@@ -23,20 +23,6 @@ public sealed class ServicioContratistasApi : IServicioContratistas
         return await _api.GetAsync<List<ContratistaDto>>(ruta, cancellationToken);
     }
 
-    public async Task<ContratistaDto?> GetByIdAsync(
-        Guid id,
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            return await _api.GetAsync<ContratistaDto>($"/api/v1/contratistas/{id}", cancellationToken);
-        }
-        catch (ApiException ex) when (ex.Status == 404)
-        {
-            return null;
-        }
-    }
-
     public async Task<ContratistaDto> CreateAsync(
         CrearContratistaDto dto,
         CancellationToken cancellationToken = default)

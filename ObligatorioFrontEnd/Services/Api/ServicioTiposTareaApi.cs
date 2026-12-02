@@ -23,20 +23,6 @@ public sealed class ServicioTiposTareaApi : IServicioTiposTarea
         return await _api.GetAsync<List<TipoTareaDto>>(ruta, cancellationToken);
     }
 
-    public async Task<TipoTareaDto?> GetByIdAsync(
-        Guid id,
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            return await _api.GetAsync<TipoTareaDto>($"/api/v1/tipos-tarea/{id}", cancellationToken);
-        }
-        catch (ApiException ex) when (ex.Status == 404)
-        {
-            return null;
-        }
-    }
-
     public async Task<TipoTareaDto> CreateAsync(
         CrearTipoTareaDto dto,
         CancellationToken cancellationToken = default)

@@ -65,20 +65,6 @@ public sealed class ServicioTareasApi : IServicioTareas
             $"/api/v1/tareas?{string.Join("&", filtros)}", cancellationToken);
     }
 
-    public async Task<TareaDto?> GetByIdAsync(
-        Guid id,
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            return await _api.GetAsync<TareaDto>($"/api/v1/tareas/{id}", cancellationToken);
-        }
-        catch (ApiException ex) when (ex.Status == 404)
-        {
-            return null;
-        }
-    }
-
     public async Task<TareaDto> CreateAsync(
         CrearTareaDto dto,
         CancellationToken cancellationToken = default)

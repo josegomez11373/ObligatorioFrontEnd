@@ -8,10 +8,6 @@ public interface IServicioMaquinaria
         bool incluirInactivos = false,
         CancellationToken cancellationToken = default);
 
-    Task<MaquinariaDto?> GetByIdAsync(
-        Guid id,
-        CancellationToken cancellationToken = default);
-
     Task<MaquinariaDto> CreateAsync(
         CrearMaquinariaDto dto,
         CancellationToken cancellationToken = default);

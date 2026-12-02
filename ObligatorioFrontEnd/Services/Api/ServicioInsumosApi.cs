@@ -23,20 +23,6 @@ public sealed class ServicioInsumosApi : IServicioInsumos
         return await _api.GetAsync<List<InsumoDto>>(ruta, cancellationToken);
     }
 
-    public async Task<InsumoDto?> GetByIdAsync(
-        Guid id,
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            return await _api.GetAsync<InsumoDto>($"/api/v1/insumos/{id}", cancellationToken);
-        }
-        catch (ApiException ex) when (ex.Status == 404)
-        {
-            return null;
-        }
-    }
-
     public async Task<InsumoDto> CreateAsync(
         CrearInsumoDto dto,
         CancellationToken cancellationToken = default)

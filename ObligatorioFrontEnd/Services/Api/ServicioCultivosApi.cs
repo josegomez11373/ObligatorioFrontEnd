@@ -23,20 +23,6 @@ public sealed class ServicioCultivosApi : IServicioCultivos
         return await _api.GetAsync<List<CultivoDto>>(ruta, cancellationToken);
     }
 
-    public async Task<CultivoDto?> GetByIdAsync(
-        Guid id,
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            return await _api.GetAsync<CultivoDto>($"/api/v1/cultivos/{id}", cancellationToken);
-        }
-        catch (ApiException ex) when (ex.Status == 404)
-        {
-            return null;
-        }
-    }
-
     public async Task<CultivoDto> CreateAsync(
         CrearCultivoDto dto,
         CancellationToken cancellationToken = default)

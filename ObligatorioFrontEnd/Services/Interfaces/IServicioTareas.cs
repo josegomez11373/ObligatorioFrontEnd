@@ -14,10 +14,6 @@ public interface IServicioTareas
         DateTime? hasta = null,
         CancellationToken cancellationToken = default);
 
-    Task<TareaDto?> GetByIdAsync(
-        Guid id,
-        CancellationToken cancellationToken = default);
-
     Task<TareaDto> CreateAsync(
         CrearTareaDto dto,
         CancellationToken cancellationToken = default);

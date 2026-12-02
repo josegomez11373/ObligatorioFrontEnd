@@ -8,10 +8,6 @@ public interface IServicioUsuarios
         bool incluirInactivos = false,
         CancellationToken cancellationToken = default);
 
-    Task<UsuarioDto?> GetByIdAsync(
-        Guid id,
-        CancellationToken cancellationToken = default);
-
     Task<UsuarioDto> CreateAsync(
         CrearUsuarioDto dto,
         CancellationToken cancellationToken = default);

@@ -8,10 +8,6 @@ public interface IServicioContratistas
         bool incluirInactivos = false,
         CancellationToken cancellationToken = default);
 
-    Task<ContratistaDto?> GetByIdAsync(
-        Guid id,
-        CancellationToken cancellationToken = default);
-
     Task<ContratistaDto> CreateAsync(
         CrearContratistaDto dto,
         CancellationToken cancellationToken = default);

@@ -8,10 +8,6 @@ public interface IServicioTiposEvento
         bool incluirInactivos = false,
         CancellationToken cancellationToken = default);
 
-    Task<TipoEventoDto?> GetByIdAsync(
-        Guid id,
-        CancellationToken cancellationToken = default);
-
     Task<TipoEventoDto> CreateAsync(
         CrearTipoEventoDto dto,
         CancellationToken cancellationToken = default);
