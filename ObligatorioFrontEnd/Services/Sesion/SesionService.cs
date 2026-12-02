@@ -13,15 +13,22 @@ public sealed class SesionService : IAuthService
     private readonly ClienteApi _api;
     private readonly TokenStore _token;
     private readonly SesionPersistencia _persistencia;
+    private readonly CacheDatos _cache;
 
-    public SesionService(ClienteApi api, TokenStore token, SesionPersistencia persistencia)
+    public SesionService(
+        ClienteApi api,
+        TokenStore token,
+        SesionPersistencia persistencia,
+        CacheDatos cache)
     {
         _api = api;
         _token = token;
         _persistencia = persistencia;
+        _cache = cache;
 
         _token.Expirada += () =>
         {
+            _cache.Limpiar();
             CurrentUser = null;
             _persistencia.OlvidarLocal();
             Expirada?.Invoke();
@@ -67,6 +74,7 @@ public sealed class SesionService : IAuthService
             return false;
         }
 
+        _cache.Limpiar();
         _token.Guardar(respuesta.Token);
         CurrentUser = AModelo(respuesta.Usuario);
 
@@ -106,6 +114,7 @@ public sealed class SesionService : IAuthService
             return false;
         }
 
+        _cache.Limpiar();
         _token.Guardar(sesion.Token);
         CurrentUser = AModelo(sesion.Usuario);
         StateChanged?.Invoke();
@@ -114,6 +123,7 @@ public sealed class SesionService : IAuthService
 
     public async Task LogoutAsync()
     {
+        _cache.Limpiar();
         _token.Limpiar();
         CurrentUser = null;
         await _persistencia.OlvidarAsync();

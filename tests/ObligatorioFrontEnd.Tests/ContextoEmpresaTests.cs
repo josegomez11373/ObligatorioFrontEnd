@@ -173,7 +173,7 @@ public sealed class ContextoEmpresaTests
         var empresas = new EmpresasFalsas();
         var notificador = new NotificadorDatos();
         var storage = AlmacenamientoFalso.Crear();
-        var contexto = new ContextoEmpresa(auth, empresas, notificador, storage);
+        var contexto = new ContextoEmpresa(auth, empresas, notificador, storage, new CacheDatos());
 
         return (contexto, auth, empresas, notificador);
     }
