@@ -2,8 +2,6 @@
 
 Frontend del Sistema Integrado de Gestión Agrícola (SIGA), construido con **Blazor Server** sobre **.NET 10**. Todos los datos se consumen de **ApiSiga por HTTP**; el frontend no comparte proyecto, submódulo ni código copiado con la API.
 
-La referencia de diseño de la interfaz está en [`DESIGN.md`](DESIGN.md).
-
 ## Requisitos
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
@@ -153,7 +151,6 @@ ObligatorioFrontEnd/
 │  └─ DTOs/             Espejo de los contratos de ApiSiga
 ├─ Components/          Componentes y páginas Razor
 ├─ Data/                Coordenadas de establecimientos
-├─ Docs/                Contrato de API
 ├─ Models/              Modelos de formulario y de reportes
 │  └─ Geo/              Modelos de georreferencia
 ├─ Services/            Permisos, notificaciones, sesión y cálculos
