@@ -65,21 +65,4 @@ public sealed class ServicioCampanasApi : IServicioCampanas
             return null;
         }
     }
-
-    public async Task<bool> AnularAsync(
-        Guid id,
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            await _api.DeleteAsync($"/api/v1/campanas/{id}", cancellationToken);
-        }
-        catch (ApiException ex) when (ex.Status == 404)
-        {
-            return false;
-        }
-
-        _notificador.Notificar(ModulosDatos.Campanas);
-        return true;
-    }
 }

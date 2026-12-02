@@ -63,13 +63,6 @@ public sealed class ClienteApi
     public Task DeleteAsync(string ruta, CancellationToken cancellationToken = default) =>
         EnviarSinRespuestaAsync(HttpMethod.Delete, ruta, null, cancellationToken);
 
-    /// <summary>Para acciones que responden 204 sin cuerpo.</summary>
-    public Task PostSinRespuestaAsync(
-        string ruta,
-        object cuerpo,
-        CancellationToken cancellationToken = default) =>
-        EnviarSinRespuestaAsync(HttpMethod.Post, ruta, cuerpo, cancellationToken);
-
     /// <summary>Para acciones que responden 204 sin cuerpo y no llevan payload.</summary>
     public Task PostSinRespuestaAsync(
         string ruta,

@@ -88,10 +88,3 @@ public sealed class ActualizarCampanaDto
 
     public long Version { get; set; }
 }
-
-/// <summary>Espejo de ApiSiga.Contracts.Campanas.CerrarCampanaPotreroDto.</summary>
-public sealed class CerrarCampanaPotreroDto
-{
-    public DateTime? FechaFin { get; set; }
-    public long? Version { get; set; }
-}

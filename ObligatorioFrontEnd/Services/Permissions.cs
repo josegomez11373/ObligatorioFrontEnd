@@ -72,9 +72,6 @@ public static class Permissions
     public static bool CanExecuteTarea(UserRole role) =>
         role is UserRole.OperarioCampo or UserRole.Contratista;
 
-    public static bool CanRegisterResult(UserRole role) =>
-        role is UserRole.AdministradorEmpresa or UserRole.IngenieroAgronomo;
-
     public static bool CanVerifyTarea(UserRole role) =>
         role is UserRole.AdministradorEmpresa or UserRole.IngenieroAgronomo;
 

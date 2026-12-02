@@ -93,7 +93,6 @@ public sealed class PermissionsTests
         Assert.True(Permissions.CanExecuteTarea(UserRole.Contratista));
         Assert.False(Permissions.CanExecuteTarea(UserRole.IngenieroAgronomo));
 
-        Assert.True(Permissions.CanRegisterResult(UserRole.AdministradorEmpresa));
         Assert.True(Permissions.CanVerifyTarea(UserRole.IngenieroAgronomo));
         Assert.True(Permissions.CanAnularTarea(UserRole.AdministradorEmpresa));
         Assert.False(Permissions.CanAnularTarea(UserRole.OperarioCampo));

@@ -50,10 +50,6 @@ public sealed class DemoAuthService : IAuthService
     public bool CanAccessEmpresa(Guid empresaId) => CurrentUser is { } user &&
         (user.EmpresaId is null || user.EmpresaId == empresaId);
 
-    public bool CanAccessEstablecimiento(Guid establecimientoId, Guid empresaId) => CurrentUser is { } user &&
-        CanAccessEmpresa(empresaId) &&
-        (user.EmpresaId is null || user.EstablecimientoIds.Count == 0 || user.EstablecimientoIds.Contains(establecimientoId));
-
     public bool CanView(SigaModule module) => CurrentUser is { } user && Permissions.CanView(user.Role, module);
 
     public bool CanManage(SigaModule module) => CurrentUser is { } user && Permissions.CanManage(user.Role, module);
@@ -110,8 +106,6 @@ public sealed class DemoAuthService : IAuthService
         StateChanged?.Invoke();
         return true;
     }
-
-    public bool HasAnyRole(params UserRole[] roles) => CurrentUser is not null && roles.Contains(CurrentUser.Role);
 
     public async Task LogoutAsync()
     {

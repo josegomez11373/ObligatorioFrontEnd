@@ -19,8 +19,4 @@ public interface IServicioCampanas
     Task<CampanaDto?> UpdateAsync(
         ActualizarCampanaDto dto,
         CancellationToken cancellationToken = default);
-
-    Task<bool> AnularAsync(
-        Guid id,
-        CancellationToken cancellationToken = default);
 }
