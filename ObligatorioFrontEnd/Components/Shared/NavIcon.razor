@@ -1,0 +1,93 @@
+@*
+    Iconografía de la navegación lateral. Trazos de 1.7 px sobre una caja de
+    24×24 para que el conjunto se lea como un mismo sistema, en reemplazo de
+    los glifos Unicode sueltos. El color lo hereda del enlace (currentColor).
+*@
+
+<svg class="nav-icon"
+     viewBox="0 0 24 24"
+     fill="none"
+     stroke="currentColor"
+     stroke-width="1.7"
+     stroke-linecap="round"
+     stroke-linejoin="round"
+     aria-hidden="true"
+     focusable="false">
+    @switch (Name)
+    {
+        case "resumen":
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.4" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.4" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.4" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.4" />
+            break;
+        case "campanas":
+            <path d="M6 21V4" />
+            <path d="M6 4.5c3-2 6 2 9 0v8c-3 2-6-2-9 0" />
+            break;
+        case "eventos":
+            <rect x="3.5" y="5" width="17" height="15" rx="2" />
+            <path d="M8 3v4M16 3v4M3.5 9.5h17" />
+            <path d="M8 13.5h3M8 16.5h6" />
+            break;
+        case "tareas":
+            <rect x="4" y="4" width="16" height="16" rx="2.5" />
+            <path d="m8 12.3 2.6 2.6 5.4-5.4" />
+            break;
+        case "historial":
+            <circle cx="12" cy="12" r="8.5" />
+            <path d="M12 7.5V12l3 2" />
+            break;
+        case "establecimientos":
+            <path d="M4.5 10.8 12 4.5l7.5 6.3" />
+            <path d="M6.5 10v9h11v-9" />
+            <path d="M10 19v-4.5h4V19" />
+            break;
+        case "potreros":
+            <path d="M5 7.5v10M12 7.5v10M19 7.5v10" />
+            <path d="M3.5 11h17M3.5 15h17" />
+            break;
+        case "mapa":
+            <path d="M12 21s7-5.2 7-11a7 7 0 1 0-14 0c0 5.8 7 11 7 11Z" />
+            <circle cx="12" cy="10" r="2.6" />
+            break;
+        case "reportes":
+            <path d="M4 19h16" />
+            <path d="M7 19v-6M12 19V7M17 19v-9" />
+            break;
+        case "auditoria":
+            <path d="M12 3.5 19 6v5.5c0 4.2-2.9 7.4-7 9-4.1-1.6-7-4.8-7-9V6l7-2.5Z" />
+            <path d="m9 11.8 2 2 4-4" />
+            break;
+        case "cultivos":
+            <path d="M12 20v-7" />
+            <path d="M12 13c0-3.3-2.2-5.5-5.5-5.5C6.5 10.8 8.7 13 12 13Z" />
+            <path d="M12 13c0-3.9 2.6-6.5 6.5-6.5C18.5 10.4 15.9 13 12 13Z" />
+            break;
+        case "catalogos":
+            <path d="M5 4.5h9.5A2.5 2.5 0 0 1 17 7v13H7.5A2.5 2.5 0 0 1 5 17.5v-13Z" />
+            <path d="M5 17.5A2.5 2.5 0 0 1 7.5 15H17" />
+            <path d="M9 8h5" />
+            break;
+        case "empresas":
+            <path d="M4 20h16" />
+            <path d="M6 20V5.5h7V20" />
+            <path d="M13 9h5v11" />
+            <path d="M9 8.5h1M9 12h1M9 15.5h1M15.5 12.5h.01M15.5 16h.01" />
+            break;
+        case "usuarios":
+            <circle cx="9.5" cy="8.5" r="3" />
+            <path d="M4 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5" />
+            <path d="M16 6.2a3 3 0 0 1 0 5.6" />
+            <path d="M17.5 14.3c1.7.7 2.9 2.3 2.9 4.7" />
+            break;
+        default:
+            <circle cx="12" cy="12" r="3" />
+            break;
+    }
+</svg>
+
+@code {
+    /// <summary>Identificador del icono: resumen, eventos, tareas, etc.</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = "resumen";
+}

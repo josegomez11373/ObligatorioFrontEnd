@@ -1,0 +1,129 @@
+@*
+    Confirmación en línea para acciones destructivas (desactivar, quitar).
+    Mantiene la acción junto a la fila que la origina: al pulsar el botón se
+    reemplaza por «¿Acción?» con Sí/No, sin abrir un diálogo modal.
+    Escape cancela y devuelve el foco al botón original.
+*@
+
+@if (!abierto)
+{
+    <button type="button"
+            class="@ClaseBoton"
+            @ref="disparador"
+            aria-expanded="false"
+            @onclick="Abrir">
+        @Etiqueta
+    </button>
+}
+else
+{
+    <span class="confirm-inline"
+          role="group"
+          aria-label="@($"Confirmar {Accion.ToLowerInvariant()} {Entidad}")"
+          @onkeydown="HandleKeyDown">
+        <span class="confirm-inline__text" aria-live="polite">¿@Accion?</span>
+        <button type="button"
+                class="destructive"
+                @ref="confirmar"
+                disabled="@enviando"
+                @onclick="ConfirmarAsync">
+            Sí
+        </button>
+        <button type="button" disabled="@enviando" @onclick="Cancelar">No</button>
+    </span>
+}
+
+@code {
+    /// <summary>Texto del botón que abre la confirmación («Desactivar», «Quitar»).</summary>
+    [Parameter] public string Etiqueta { get; set; } = "Desactivar";
+
+    /// <summary>Acción en infinitivo que se muestra en la pregunta: «¿Desactivar?».</summary>
+    [Parameter] public string Accion { get; set; } = "Desactivar";
+
+    /// <summary>Nombre de la entidad afectada; se usa para el nombre accesible del grupo.</summary>
+    [Parameter] public string Entidad { get; set; } = string.Empty;
+
+    /// <summary>Clase del botón inicial; por defecto el estilo destructivo.</summary>
+    [Parameter] public string ClaseBoton { get; set; } = "destructive";
+
+    /// <summary>Acción que se ejecuta solo al confirmar.</summary>
+    [Parameter] public EventCallback OnConfirm { get; set; }
+
+    private bool abierto;
+    private bool enviando;
+    private bool enfocarConfirmar;
+    private bool restaurarFoco;
+    private ElementReference disparador;
+    private ElementReference confirmar;
+
+    private void Abrir() => abierto = true;
+
+    private void Cancelar()
+    {
+        if (enviando)
+        {
+            return;
+        }
+
+        abierto = false;
+        restaurarFoco = true;
+    }
+
+    private async Task ConfirmarAsync()
+    {
+        if (enviando)
+        {
+            return;
+        }
+
+        enviando = true;
+
+        try
+        {
+            await OnConfirm.InvokeAsync();
+        }
+        finally
+        {
+            enviando = false;
+            abierto = false;
+        }
+    }
+
+    private void HandleKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape")
+        {
+            Cancelar();
+        }
+    }
+
+    /// <summary>
+    /// Al abrir, el foco pasa a «Sí» para que el teclado quede dentro de la
+    /// confirmación; al cancelar vuelve al botón que la abrió.
+    /// </summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if (abierto && enfocarConfirmar == false)
+            {
+                enfocarConfirmar = true;
+                await confirmar.FocusAsync();
+            }
+            else if (!abierto)
+            {
+                enfocarConfirmar = false;
+
+                if (restaurarFoco)
+                {
+                    restaurarFoco = false;
+                    await disparador.FocusAsync();
+                }
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            // El circuito se desconectó o el elemento ya no está en el DOM.
+        }
+    }
+}

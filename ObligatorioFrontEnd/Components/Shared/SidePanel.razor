@@ -2,7 +2,12 @@
     Panel lateral reutilizable (usado para formularios y detalles).
     Se muestra solo cuando IsOpen es true; el fondo oscuro cierra el panel,
     al igual que la tecla Escape o el botón de la cabecera.
+
+    Mientras está abierto atrapa el tabulado dentro del diálogo y, al cerrarse,
+    devuelve el foco al elemento que lo abrió (ver wwwroot/js/foco-panel.js).
 *@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
 
 @if (IsOpen)
 {
@@ -47,30 +52,33 @@
     /// </summary>
     private bool presionEnFondo;
     private ElementReference panel;
-    private bool enfocado;
+    private bool abierto;
+    private IJSObjectReference? modulo;
 
-    /// <summary>
-    /// Al abrir el panel se lleva el foco al contenedor para que Escape funcione
-    /// sin obligar al usuario a hacer clic primero. Se libera al cerrar.
-    /// </summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (IsOpen && !enfocado)
+        try
         {
-            enfocado = true;
-
-            try
+            if (IsOpen && !abierto)
             {
-                await panel.FocusAsync();
+                abierto = true;
+                modulo ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/foco-panel.js");
+                await modulo.InvokeVoidAsync("iniciar", panel);
             }
-            catch (InvalidOperationException)
+            else if (!IsOpen && abierto)
             {
-                // El circuito se desconectó; el panel se cerrará con la navegación.
+                abierto = false;
+
+                if (modulo is not null)
+                {
+                    await modulo.InvokeVoidAsync("soltar");
+                    await modulo.InvokeVoidAsync("cerrar");
+                }
             }
         }
-        else if (!IsOpen)
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException)
         {
-            enfocado = false;
+            // El circuito se desconectó: no queda foco que restaurar.
         }
     }
 
@@ -97,4 +105,27 @@
 
     private Task HandleKeyDown(KeyboardEventArgs args) =>
         args.Key == "Escape" ? Close() : Task.CompletedTask;
+
+    public async ValueTask DisposeAsync()
+    {
+        if (modulo is null)
+        {
+            return;
+        }
+
+        try
+        {
+            if (abierto)
+            {
+                await modulo.InvokeVoidAsync("soltar");
+                await modulo.InvokeVoidAsync("cerrar");
+            }
+
+            await modulo.DisposeAsync();
+        }
+        catch (Exception exception) when (exception is JSDisconnectedException or ObjectDisposedException or InvalidOperationException)
+        {
+            // Circuito cerrado: nada que liberar del lado del navegador.
+        }
+    }
 }

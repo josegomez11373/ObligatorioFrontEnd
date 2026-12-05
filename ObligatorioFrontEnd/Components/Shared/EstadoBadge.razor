@@ -1,0 +1,51 @@
+@*
+    Badge de estado único para toda la app. Recibe uno de los estados
+    disponibles (campaña, evento, tarea o activo/inactivo) y muestra la misma
+    píldora con color y texto en todas las pantallas.
+
+    Uso: <EstadoBadge Evento="evento.Estado" />
+         <EstadoBadge Activo="empresa.Activo" EtiquetaActivo="Activa" EtiquetaInactivo="Desactivada" />
+*@
+
+@using ObligatorioFrontEnd.Api.Contratos
+
+<span class="state-badge @Clase">@Texto</span>
+
+@code {
+    [Parameter] public EstadoCampana? Campana { get; set; }
+    [Parameter] public EstadoEvento? Evento { get; set; }
+    [Parameter] public EstadoTarea? Tarea { get; set; }
+    [Parameter] public bool? Activo { get; set; }
+
+    /// <summary>Texto cuando <see cref="Activo"/> es true. Por defecto «Activo».</summary>
+    [Parameter] public string EtiquetaActivo { get; set; } = "Activo";
+
+    /// <summary>Texto cuando <see cref="Activo"/> es false. Por defecto «Desactivado».</summary>
+    [Parameter] public string EtiquetaInactivo { get; set; } = "Desactivado";
+
+    private (string Texto, string Clase) EstadoActual => Campana is { } campana
+        ? (campana.DisplayName(), campana switch
+        {
+            EstadoCampana.Activa => "state-badge--active",
+            EstadoCampana.Cerrada => "state-badge--closed",
+            EstadoCampana.Anulada => "state-badge--cancelled",
+            _ => "state-badge--planned"
+        })
+        : Evento is { } evento
+            ? (evento.ToString(), evento == EstadoEvento.Anulado ? "state-badge--cancelled" : "state-badge--active")
+            : Tarea is { } tarea
+                ? (tarea.ToString(), tarea switch
+                {
+                    EstadoTarea.Planificada => "state-badge--planned",
+                    EstadoTarea.Asignada => "state-badge--assigned",
+                    EstadoTarea.Realizada => "state-badge--done",
+                    EstadoTarea.Verificada => "state-badge--active",
+                    _ => "state-badge--cancelled"
+                })
+                : (Activo == true ? EtiquetaActivo : EtiquetaInactivo,
+                   Activo == true ? "state-badge--active" : "state-badge--closed");
+
+    private string Texto => EstadoActual.Texto;
+
+    private string Clase => EstadoActual.Clase;
+}
