@@ -61,7 +61,7 @@
         <article><span class="status-icon">@Dashboard.Campanas</span><h2>Campañas</h2><p>@Textos.Cantidad(Dashboard.CampanasActivas, "activa", "activas") · @Textos.Cantidad(Dashboard.CampanasCerradas, "cerrada", "cerradas").</p></article>
         <article><span class="status-icon">@Dashboard.Eventos</span><h2>Eventos</h2><p>@Textos.Cantidad(Dashboard.EventosRegistrados, "registrado", "registrados") · @Textos.Cantidad(Dashboard.EventosAnulados, "anulado", "anulados").</p></article>
         <article><span class="status-icon">@Dashboard.Tareas</span><h2>Tareas</h2><p>@Textos.Cantidad(Dashboard.TareasPendientes, "pendiente", "pendientes") · @Textos.Cantidad(Dashboard.TareasVerificadas, "verificada", "verificadas").</p></article>
-        <article><span class="status-icon">@Dashboard.CostoTareas.ToString("C")</span><h2>Costos</h2><p>Costo acumulado de las tareas filtradas (sin anuladas).</p></article>
+        <article><span class="status-icon">@Textos.Moneda(Dashboard.CostoTareas)</span><h2>Costos</h2><p>Costo acumulado de las tareas filtradas (sin anuladas).</p></article>
         <article><span class="status-icon">@Dashboard.RecursosUtilizados</span><h2>Recursos</h2><p>Insumos y maquinaria asociados a tareas.</p></article>
         <article><span class="status-icon">@Dashboard.TareasRealizadas</span><h2>Realizadas</h2><p>Tareas realizadas pendientes o completadas de verificación.</p></article>
     </section>
@@ -126,7 +126,7 @@
                                 <tbody>
                                     @foreach (var row in Dashboard.LineaDeTiempo)
                                     {
-                                        <tr><td>@row.Fecha.ToString("dd/MM/yyyy")</td><td>@row.Tipo</td><td>@row.Potrero</td><td>@row.Descripcion</td><td>@row.Actor</td><td>@row.Origen</td><td>@(row.Costo?.ToString("C") ?? "—")</td></tr>
+                                        <tr><td>@row.Fecha.ToString("dd/MM/yyyy")</td><td>@row.Tipo</td><td>@row.Potrero</td><td>@row.Descripcion</td><td>@row.Actor</td><td>@row.Origen</td><td>@Textos.Moneda(row.Costo)</td></tr>
                                     }
                                 </tbody>
                             </table>
@@ -189,7 +189,7 @@
                                 <tbody>
                                     @foreach (var row in Dashboard.TareasDeRespuesta)
                                     {
-                                        <tr><td>@row.Fecha.ToString("dd/MM/yyyy")</td><td>@row.Evento</td><td>@row.Tarea</td><td>@row.Potrero</td><td>@row.Estado</td><td>@(row.Resultado ?? "—")</td><td>@row.Costo.ToString("C")</td></tr>
+                                        <tr><td>@row.Fecha.ToString("dd/MM/yyyy")</td><td>@row.Evento</td><td>@row.Tarea</td><td>@row.Potrero</td><td>@row.Estado</td><td>@(row.Resultado ?? "—")</td><td>@Textos.Moneda(row.Costo)</td></tr>
                                     }
                                 </tbody>
                             </table>
@@ -210,7 +210,7 @@
                                 <tbody>
                                     @foreach (var row in Dashboard.RecursosDetalle)
                                     {
-                                        <tr><td>@row.Tipo</td><td>@row.Nombre</td><td>@row.Unidad</td><td>@row.Cantidad.ToString("G")</td><td>@row.Costo.ToString("C")</td></tr>
+                                        <tr><td>@row.Tipo</td><td>@row.Nombre</td><td>@row.Unidad</td><td>@row.Cantidad.ToString("G")</td><td>@Textos.Moneda(row.Costo)</td></tr>
                                     }
                                 </tbody>
                             </table>
@@ -231,7 +231,7 @@
                                 <tbody>
                                     @foreach (var row in Dashboard.CostosPorCampana)
                                     {
-                                        <tr><td>@row.Campana</td><td>@row.Empresa</td><td>@row.Tareas</td><td>@row.TareasAnuladas</td><td>@row.Insumos.ToString("C")</td><td>@row.Maquinaria.ToString("C")</td><td><strong>@row.Total.ToString("C")</strong></td></tr>
+                                        <tr><td>@row.Campana</td><td>@row.Empresa</td><td>@row.Tareas</td><td>@row.TareasAnuladas</td><td>@Textos.Moneda(row.Insumos)</td><td>@Textos.Moneda(row.Maquinaria)</td><td><strong>@Textos.Moneda(row.Total)</strong></td></tr>
                                     }
                                 </tbody>
                             </table>
@@ -252,7 +252,7 @@
                                 <tbody>
                                     @foreach (var row in Dashboard.Tratamientos)
                                     {
-                                        <tr><td>@row.Tratamiento</td><td>@row.Total</td><td>@row.Resueltas</td><td>@row.Efectividad.ToString("0.0")%</td><td>@row.CostoPromedio.ToString("C")</td></tr>
+                                        <tr><td>@row.Tratamiento</td><td>@row.Total</td><td>@row.Resueltas</td><td>@row.Efectividad.ToString("0.0")%</td><td>@Textos.Moneda(row.CostoPromedio)</td></tr>
                                     }
                                 </tbody>
                             </table>
@@ -294,7 +294,7 @@
                                 <tbody>
                                     @foreach (var row in Dashboard.CampanasDetalle)
                                     {
-                                        <tr><td>@row.Nombre<br /><small>@row.Empresa</small></td><td>@row.Estado.DisplayName()</td><td>@row.Potreros</td><td>@row.Eventos</td><td>@row.Tareas</td><td>@row.CostoTareas.ToString("C")</td></tr>
+                                        <tr><td>@row.Nombre<br /><small>@row.Empresa</small></td><td>@row.Estado.DisplayName()</td><td>@row.Potreros</td><td>@row.Eventos</td><td>@row.Tareas</td><td>@Textos.Moneda(row.CostoTareas)</td></tr>
                                     }
                                 </tbody>
                             </table>
@@ -336,7 +336,7 @@
                                 <tbody>
                                     @foreach (var row in Dashboard.TareasPorTipo)
                                     {
-                                        <tr><td>@row.Nombre</td><td>@row.Cantidad</td><td>@row.Importe.ToString("C")</td></tr>
+                                        <tr><td>@row.Nombre</td><td>@row.Cantidad</td><td>@Textos.Moneda(row.Importe)</td></tr>
                                     }
                                 </tbody>
                             </table>

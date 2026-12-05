@@ -60,7 +60,7 @@ else
             <p>@Textos.Cantidad(Dashboard.TareasRealizadas, "realizada", "realizadas") · @Textos.Cantidad(Dashboard.TareasVerificadas, "verificada", "verificadas").</p>
         </article>
         <article>
-            <span class="status-icon metric-currency">@Dashboard.CostoTareas.ToString("C")</span>
+            <span class="status-icon metric-currency">@Textos.Moneda(Dashboard.CostoTareas)</span>
             <h2>Costo de tareas</h2>
             <p>Insumos y maquinaria de tareas vigentes.</p>
         </article>

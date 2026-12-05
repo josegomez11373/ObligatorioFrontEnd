@@ -89,7 +89,7 @@
                                     @entry.Detalle
                                     @if (entry.Costo is decimal costo)
                                     {
-                                        <span> · Costo: @costo.ToString("C")</span>
+                                        <span> · Costo: @Textos.Moneda(costo)</span>
                                     }
                                 </small>
                                 @if (entry.Fotos.Count > 0)

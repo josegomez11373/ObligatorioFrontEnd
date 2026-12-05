@@ -87,7 +87,7 @@
                             <td>@(tarea.FechaPlanificada?.ToString("dd/MM/yyyy") ?? "—")</td>
                             <td>@ExecutorName(tarea)</td>
                             <td>@tarea.Recursos.Count</td>
-                            <td>@((tarea.Costo ?? 0).ToString("C"))</td>
+                            <td>@Textos.Moneda(tarea.Costo ?? 0)</td>
                             <td><EstadoBadge Tarea="tarea.Estado" /></td>
                             <td class="actions">
                                 <button @onclick="() => SelectTask(tarea.Id)">Detalle</button>
@@ -178,7 +178,7 @@
                 <div>
                     <h2>@selected.Descripcion</h2>
                     <p class="muted">@(selected.TipoTareaNombre ?? "—") · @ContextoTexto(selected) · @(selected.FechaPlanificada?.ToString("dd/MM/yyyy") ?? "—")</p>
-                    <p class="muted">Estado: <EstadoBadge Tarea="selected.Estado" /> · Ejecutor: @ExecutorName(selected) · Costo: @((selected.Costo ?? 0).ToString("C"))</p>
+                    <p class="muted">Estado: <EstadoBadge Tarea="selected.Estado" /> · Ejecutor: @ExecutorName(selected) · Costo: @Textos.Moneda(selected.Costo ?? 0)</p>
                     @if (selected.FechaRealizacion is DateTime realizada)
                     {
                         <p class="muted">Realizada: @SigaTime.Format(realizada)</p>
@@ -215,7 +215,7 @@
                                 <td>@recurso.Tipo</td>
                                 <td>@(recurso.Nombre ?? "—")</td>
                                 <td>@recurso.Cantidad.ToString("G")</td>
-                                <td>@((recurso.CostoTotal ?? 0).ToString("C"))</td>
+                                <td>@Textos.Moneda(recurso.CostoTotal ?? 0)</td>
                             </tr>
                         }
                     </tbody>

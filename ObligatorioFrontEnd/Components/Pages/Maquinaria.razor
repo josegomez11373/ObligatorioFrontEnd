@@ -62,7 +62,7 @@
                                 <td>@item.Nombre</td>
                                 <td>@(item.Identificacion ?? "—")</td>
                                 <td>@(Contexto.EmpresaActiva?.Nombre ?? "—")</td>
-                                <td class="nowrap">@(item.CostoHora?.ToString("C") ?? "-")</td>
+                                <td class="nowrap">@Textos.Moneda(item.CostoHora)</td>
                                 <td><EstadoBadge Activo="item.Activo" /></td>
                                 <td class="actions">
                                     @if (CanManage)

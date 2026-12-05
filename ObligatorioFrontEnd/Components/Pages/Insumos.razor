@@ -62,7 +62,7 @@
                                 <td>@item.Nombre</td>
                                 <td>@(Contexto.EmpresaActiva?.Nombre ?? "—")</td>
                                 <td>@(item.Unidad ?? "—")</td>
-                                <td class="nowrap">@(item.PrecioUnitario?.ToString("C") ?? "-")</td>
+                                <td class="nowrap">@Textos.Moneda(item.PrecioUnitario)</td>
                                 <td><EstadoBadge Activo="item.Activo" /></td>
                                 <td class="actions">
                                     @if (CanManage)
