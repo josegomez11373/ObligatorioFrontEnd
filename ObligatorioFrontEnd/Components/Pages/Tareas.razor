@@ -63,7 +63,7 @@
 
         @if (cargando && tareas.Count == 0)
         {
-            <p>Cargando...</p>
+            <p class="loading-state" role="status">Cargando…</p>
         }
         else if (!Filtered.Any())
         {
@@ -71,9 +71,11 @@
         }
         else
         {
+            <p class="table-hint">Deslizá para ver más columnas.</p>
+            <div class="table-wrap">
             <table class="table">
                 <thead>
-                    <tr><th>Tipo</th><th>Descripción</th><th>Campaña / potrero</th><th>Fecha</th><th>Ejecutor</th><th>Recursos</th><th>Costo</th><th>Estado</th><th></th></tr>
+                    <tr><th scope="col">Tipo</th><th scope="col">Descripción</th><th scope="col">Campaña / potrero</th><th scope="col">Fecha</th><th scope="col">Ejecutor</th><th scope="col">Recursos</th><th scope="col">Costo</th><th scope="col">Estado</th><th scope="col"></th></tr>
                 </thead>
                 <tbody>
                     @foreach (var tarea in Filtered)
@@ -86,7 +88,7 @@
                             <td>@ExecutorName(tarea)</td>
                             <td>@tarea.Recursos.Count</td>
                             <td>@((tarea.Costo ?? 0).ToString("C"))</td>
-                            <td>@tarea.Estado</td>
+                            <td><EstadoBadge Tarea="tarea.Estado" /></td>
                             <td class="actions">
                                 <button @onclick="() => SelectTask(tarea.Id)">Detalle</button>
                                 @if (CanCreate && tarea.Estado is EstadoTarea.Planificada or EstadoTarea.Asignada)
@@ -98,6 +100,7 @@
                     }
                 </tbody>
             </table>
+            </div>
         }
     </section>
 
@@ -175,7 +178,7 @@
                 <div>
                     <h2>@selected.Descripcion</h2>
                     <p class="muted">@(selected.TipoTareaNombre ?? "—") · @ContextoTexto(selected) · @(selected.FechaPlanificada?.ToString("dd/MM/yyyy") ?? "—")</p>
-                    <p class="muted">Estado: <strong>@selected.Estado</strong> · Ejecutor: @ExecutorName(selected) · Costo: @((selected.Costo ?? 0).ToString("C"))</p>
+                    <p class="muted">Estado: <EstadoBadge Tarea="selected.Estado" /> · Ejecutor: @ExecutorName(selected) · Costo: @((selected.Costo ?? 0).ToString("C"))</p>
                     @if (selected.FechaRealizacion is DateTime realizada)
                     {
                         <p class="muted">Realizada: @SigaTime.Format(realizada)</p>
@@ -204,7 +207,7 @@
             {
                 <h3>Recursos registrados</h3>
                 <table class="table">
-                    <thead><tr><th>Tipo</th><th>Recurso</th><th>Cantidad</th><th>Costo</th></tr></thead>
+                    <thead><tr><th scope="col">Tipo</th><th scope="col">Recurso</th><th scope="col">Cantidad</th><th scope="col">Costo</th></tr></thead>
                     <tbody>
                         @foreach (var recurso in selected.Recursos)
                         {
@@ -222,7 +225,7 @@
             @if (CanPickExecutor && selected.Estado is EstadoTarea.Planificada or EstadoTarea.Asignada)
             {
                 @* Asignación a un operario o contratista de la empresa. *@
-                <div class="inline-confirm">
+                <div class="detail-section">
                     <h3>Asignación</h3>
                     <div class="filter-row">
                         <div class="form-field compact-field">
@@ -254,7 +257,7 @@
                 @* El ejecutor agrega insumos/maquinaria; se envían al marcar realizada. *@
                 @if (CanRegisterResources)
                 {
-                    <div class="inline-confirm">
+                    <div class="detail-section">
                         <h3>Agregar recurso</h3>
                         <div class="filter-row">
                             <div class="form-field compact-field">
@@ -287,7 +290,7 @@
                         {
                             <p class="field-help">Se registrarán al marcar la tarea como realizada.</p>
                             <table class="table">
-                                <thead><tr><th>Tipo</th><th>Recurso</th><th>Cantidad</th><th></th></tr></thead>
+                                <thead><tr><th scope="col">Tipo</th><th scope="col">Recurso</th><th scope="col">Cantidad</th><th scope="col"></th></tr></thead>
                                 <tbody>
                                     @foreach (var recurso in recursosPendientes)
                                     {
@@ -306,7 +309,7 @@
                     </div>
                 }
 
-                <div class="inline-confirm">
+                <div class="detail-section">
                     <h3>Marcar como realizada</h3>
                     <div class="form-field">
                         <label for="resultado">Resultado</label>
@@ -335,7 +338,7 @@
             @if (CanVerify && selected.Estado == EstadoTarea.Realizada)
             {
                 @* Verificación: confirma si el problema se resolvió y deja fecha. *@
-                <div class="inline-confirm">
+                <div class="detail-section">
                     <h3>Verificar tarea</h3>
                     <label class="checkbox-item"><input type="checkbox" @bind="solucionoProblemaVerificacion" /> ¿Solucionó el problema?</label>
                     <div class="form-field compact-field">
@@ -350,14 +353,27 @@
 
             @if (CanAnular && selected.Estado != EstadoTarea.Anulada)
             {
-                @* Anulación lógica con motivo obligatorio; se conserva la trazabilidad. *@
-                <div class="inline-confirm">
-                    <h3>Anular tarea</h3>
-                    <input @bind="motivoAnulacion" placeholder="Motivo de anulación" />
+                @* Anulación lógica: el formulario solo aparece al pedirla y exige motivo. *@
+                @if (!anularAbierto)
+                {
                     <div class="form-actions">
-                        <button class="destructive" @onclick="Anular">Confirmar anulación</button>
+                        <button class="destructive" type="button" @onclick="AbrirAnular">Anular tarea</button>
                     </div>
-                </div>
+                }
+                else
+                {
+                    <div class="inline-confirm">
+                        <p><strong>Anular tarea</strong> — indicá el motivo. La tarea se conserva con su trazabilidad.</p>
+                        <div class="form-field">
+                            <label for="motivo-anulacion">Motivo de anulación</label>
+                            <input id="motivo-anulacion" @ref="motivoInput" @bind="motivoAnulacion" aria-required="true" />
+                        </div>
+                        <div class="form-actions">
+                            <button class="destructive" type="button" @onclick="Anular">Confirmar anulación</button>
+                            <button type="button" @onclick="CancelAnular">Cancelar</button>
+                        </div>
+                    </div>
+                }
             }
         </section>
     }
@@ -395,6 +411,9 @@
     private bool solucionoProblemaVerificacion = true;
     private DateTime? fechaComprobacion;
     private string motivoAnulacion = string.Empty;
+    private bool anularAbierto;
+    private bool enfocarMotivo;
+    private ElementReference motivoInput;
 
     private UserRole? CurrentRole => Auth.CurrentUser?.Role;
     // Cada bandera consulta la matriz central de permisos para habilitar acciones.
@@ -640,6 +659,7 @@
         solucionoProblemaVerificacion = selected?.SolucionoProblema ?? true;
         fechaComprobacion = null;
         motivoAnulacion = string.Empty;
+        anularAbierto = false;
     }
 
     private async Task RecargarSeleccionAsync()
@@ -823,11 +843,45 @@
             });
 
             motivoAnulacion = string.Empty;
+            anularAbierto = false;
             await RecargarSeleccionAsync();
         }
         catch (InvalidOperationException exception)
         {
             pageError = exception.Message;
+        }
+    }
+
+    private void CancelAnular()
+    {
+        motivoAnulacion = string.Empty;
+        anularAbierto = false;
+        pageError = null;
+    }
+
+    private void AbrirAnular()
+    {
+        anularAbierto = true;
+        // El foco entra al motivo en cuanto el formulario se renderiza.
+        enfocarMotivo = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!enfocarMotivo)
+        {
+            return;
+        }
+
+        enfocarMotivo = false;
+
+        try
+        {
+            await motivoInput.FocusAsync();
+        }
+        catch (InvalidOperationException)
+        {
+            // El circuito se desconectó o el campo ya no está en el DOM.
         }
     }
 

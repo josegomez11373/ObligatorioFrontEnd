@@ -42,7 +42,7 @@
         @* Catálogo de la empresa activa, incluidos los desactivados. *@
         @if (cargando && items.Count == 0)
         {
-            <p>Cargando...</p>
+            <p class="loading-state" role="status">Cargando…</p>
         }
         else if (!items.Any())
         {
@@ -53,7 +53,7 @@
             <div class="table-wrap">
                 <table class="table">
                     <thead>
-                        <tr><th>Nombre</th><th>Identificación</th><th>Empresa</th><th>Costo por hora</th><th>Estado</th><th></th></tr>
+                        <tr><th scope="col">Nombre</th><th scope="col">Identificación</th><th scope="col">Empresa</th><th scope="col">Costo por hora</th><th scope="col">Estado</th><th scope="col"></th></tr>
                     </thead>
                     <tbody>
                         @foreach (var item in items)
@@ -63,14 +63,16 @@
                                 <td>@(item.Identificacion ?? "—")</td>
                                 <td>@(Contexto.EmpresaActiva?.Nombre ?? "—")</td>
                                 <td class="nowrap">@(item.CostoHora?.ToString("C") ?? "-")</td>
-                                <td>@(item.Activo ? "Activo" : "Desactivado")</td>
+                                <td><EstadoBadge Activo="item.Activo" /></td>
                                 <td class="actions">
                                     @if (CanManage)
                                     {
                                         <button type="button" @onclick="() => Edit(item)">Editar</button>
                                         @if (item.Activo)
                                         {
-                                            <button type="button" class="destructive" @onclick="() => Deactivate(item.Id)">Desactivar</button>
+                                            <ConfirmarAccion Accion="desactivar"
+                                                             Entidad="@item.Nombre"
+                                                             OnConfirm="() => Deactivate(item.Id)" />
                                         }
                                     }
                                 </td>
@@ -89,8 +91,9 @@
                 <DataAnnotationsValidator />
                 <ValidationSummary />
                 <div class="form-field">
-                    <label for="maquinaria-nombre">Nombre</label>
-                    <InputText id="maquinaria-nombre" @bind-Value="model.Nombre" />
+                    <label for="maquinaria-nombre">Nombre <span class="required-mark" aria-hidden="true">*</span></label>
+                    <InputText id="maquinaria-nombre" @bind-Value="model.Nombre" aria-required="true" />
+                    <ValidationMessage For="() => model.Nombre" />
                 </div>
                 <div class="form-field">
                     <label for="maquinaria-identificacion">Identificación</label>

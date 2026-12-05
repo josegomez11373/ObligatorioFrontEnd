@@ -39,7 +39,7 @@
             @* Listado global; las empresas desactivadas quedan atenuadas. *@
             @if (cargando && empresas is null)
             {
-                <p>Cargando...</p>
+                <p class="loading-state" role="status">Cargando…</p>
             }
             else if (empresas is null || !empresas.Any())
             {
@@ -50,7 +50,7 @@
                 <div class="table-wrap">
                     <table class="table">
                         <thead>
-                            <tr><th>Nombre</th><th>Creada</th><th>Estado</th><th></th></tr>
+                            <tr><th scope="col">Nombre</th><th scope="col">Creada</th><th scope="col">Estado</th><th scope="col"></th></tr>
                         </thead>
                         <tbody>
                             @foreach (var empresa in empresas)
@@ -58,14 +58,20 @@
                                 <tr class="@(empresa.Activo ? null : "row-muted")">
                                     <td>@empresa.Nombre</td>
                                     <td>@SigaTime.Format(empresa.FechaCreacion)</td>
-                                    <td>@(empresa.Activo ? "Activa" : "Desactivada")</td>
+                                    <td><EstadoBadge Activo="empresa.Activo" EtiquetaActivo="Activa" EtiquetaInactivo="Desactivada" /></td>
                                     <td class="actions">
                                         @if (CanManage)
                                         {
                                             <button type="button" @onclick="() => EditEmpresa(empresa.Id)">Editar</button>
                                             @if (empresa.Activo)
                                             {
-                                                <button type="button" class="destructive" @onclick="() => Deactivate(empresa.Id)">Desactivar</button>
+                                                <ConfirmarAccion Accion="desactivar"
+                                                                 Entidad="@empresa.Nombre"
+                                                                 OnConfirm="() => Deactivate(empresa.Id)" />
+                                            }
+                                            else
+                                            {
+                                                <button type="button" @onclick="() => Reactivate(empresa)">Reactivar</button>
                                             }
                                         }
                                     </td>
@@ -239,6 +245,24 @@
         {
             // Baja lógica: la empresa y todo su historial permanecen en la API.
             await EmpresaService.DeactivateAsync(id);
+        }
+        catch (InvalidOperationException exception)
+        {
+            error = exception.Message;
+        }
+    }
+
+    /// <summary>
+    /// Reactiva una empresa dada de baja. La API recibe el nombre actual y la
+    /// versión de la fila para no pisar cambios hechos en otra pestaña.
+    /// </summary>
+    private async Task Reactivate(EmpresaDto empresa)
+    {
+        error = null;
+
+        try
+        {
+            await EmpresaService.UpdateAsync(empresa.Id, empresa.Nombre, true, empresa.Version);
         }
         catch (InvalidOperationException exception)
         {

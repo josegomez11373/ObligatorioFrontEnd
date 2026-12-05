@@ -1,15 +1,16 @@
 @using System.ComponentModel.DataAnnotations
 @using ObligatorioFrontEnd.Models
+@inherits FormularioBase
 
 @* Formulario: EmpresaForm. Alta/edición de nombre y estado; lo usa Empresas.razor. *@
 
-<EditForm Model="Model" OnValidSubmit="HandleValidSubmit">
+<EditForm id="empresa-form" Model="Model" OnValidSubmit="HandleValidSubmit" OnInvalidSubmit="EnfocarError">
     <DataAnnotationsValidator />
-    <ValidationSummary />
 
     <div class="form-field">
-        <label for="nombre">Nombre</label>
-        <InputText id="nombre" @bind-Value="Model.Nombre" />
+        <label for="nombre">Nombre <span class="required-mark" aria-hidden="true">*</span></label>
+        <InputText id="nombre" @bind-Value="Model.Nombre" aria-required="true" />
+        <ValidationMessage For="() => Model.Nombre" />
     </div>
 
     <div class="form-field">
@@ -19,7 +20,9 @@
     </div>
 
     <div class="form-actions">
-        <button class="primary-button" type="submit">Guardar</button>
+        <button class="primary-button" type="submit" disabled="@enviando">
+            @(enviando ? "Guardando…" : "Guardar")
+        </button>
         <button type="button" @onclick="HandleCancel">Cancelar</button>
     </div>
 </EditForm>
@@ -34,7 +37,28 @@
     [Parameter]
     public EventCallback OnCancel { get; set; }
 
-    private Task HandleValidSubmit() => OnValidSubmit.InvokeAsync(Model);
+    private bool enviando;
+
+    private async Task HandleValidSubmit()
+    {
+        if (enviando)
+        {
+            return;
+        }
+
+        enviando = true;
+
+        try
+        {
+            await OnValidSubmit.InvokeAsync(Model);
+        }
+        finally
+        {
+            enviando = false;
+        }
+    }
+
+    private Task EnfocarError() => EnfocarPrimerErrorAsync("empresa-form");
 
     private Task HandleCancel() => OnCancel.InvokeAsync();
 }

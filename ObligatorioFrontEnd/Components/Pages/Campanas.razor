@@ -46,7 +46,7 @@
         @* Tabla de campañas: las cerradas/anuladas se atenúan para conservar contexto. *@
         @if (cargando && campanas is null)
         {
-            <p>Cargando...</p>
+            <p class="loading-state" role="status">Cargando…</p>
         }
         else if (campanas is null || !campanas.Any())
         {
@@ -57,7 +57,7 @@
             <div class="table-wrap">
                 <table class="table">
                     <thead>
-                        <tr><th>Campaña</th><th>Empresa</th><th>Cultivo</th><th>Potreros</th><th>Período</th><th>Estado</th><th></th></tr>
+                        <tr><th scope="col">Campaña</th><th scope="col">Empresa</th><th scope="col">Cultivo</th><th scope="col">Potreros</th><th scope="col">Período</th><th scope="col">Estado</th><th scope="col"></th></tr>
                     </thead>
                     <tbody>
                         @foreach (var campana in campanas)
@@ -68,7 +68,7 @@
                                 <td>@campana.CultivoNombre</td>
                                 <td>@PotrerosText(campana)</td>
                                 <td>@PeriodText(campana)</td>
-                                <td><span class="state-badge @StateClass(campana.Estado)">@campana.Estado.DisplayName()</span></td>
+                                <td><EstadoBadge Campana="campana.Estado" /></td>
                                 <td class="actions">
                                     @if (CanManage)
                                     {
@@ -397,14 +397,6 @@
 
     private static string PeriodText(CampanaDto campana) =>
         $"{campana.FechaInicio:dd/MM/yyyy} — {(campana.FechaFin is null ? "En curso" : campana.FechaFin.Value.ToString("dd/MM/yyyy"))}";
-
-    private static string StateClass(EstadoCampana estado) => estado switch
-    {
-        EstadoCampana.Activa => "state-badge--active",
-        EstadoCampana.Cerrada => "state-badge--closed",
-        EstadoCampana.Anulada => "state-badge--cancelled",
-        _ => "state-badge--planned"
-    };
 
     public void Dispose() => Notificador.Cambio -= HandleChanged;
 }

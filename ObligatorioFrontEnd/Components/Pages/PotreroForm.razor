@@ -1,14 +1,14 @@
 @using ObligatorioFrontEnd.Api.Contratos
 @using ObligatorioFrontEnd.Models
+@inherits FormularioBase
 
 @* Formulario: PotreroForm. El potrero pertenece a un establecimiento de la empresa activa. *@
 
-<EditForm Model="Model" OnValidSubmit="HandleValidSubmit">
+<EditForm id="potrero-form" Model="Model" OnValidSubmit="HandleValidSubmit" OnInvalidSubmit="EnfocarError">
     <DataAnnotationsValidator />
-    <ValidationSummary />
 
     <div class="form-field">
-        <label for="est">Establecimiento</label>
+        <label for="est">Establecimiento <span class="required-mark" aria-hidden="true">*</span></label>
         <InputSelect id="est" @bind-Value="Model.EstablecimientoId">
             <option value="@Guid.Empty">Seleccioná un establecimiento...</option>
             @foreach (var est in Establecimientos.Where(e => e.Activo || e.Id == Model.EstablecimientoId))
@@ -16,21 +16,25 @@
                 <option value="@est.Id">@est.Nombre</option>
             }
         </InputSelect>
+        <ValidationMessage For="() => Model.EstablecimientoId" />
     </div>
 
     <div class="form-field">
-        <label for="nombre">Nombre</label>
-        <InputText id="nombre" @bind-Value="Model.Nombre" />
+        <label for="nombre">Nombre <span class="required-mark" aria-hidden="true">*</span></label>
+        <InputText id="nombre" @bind-Value="Model.Nombre" aria-required="true" />
+        <ValidationMessage For="() => Model.Nombre" />
     </div>
 
     <div class="form-field">
         <label for="sup">Superficie (ha)</label>
         <InputNumber id="sup" @bind-Value="Model.SuperficieHa" />
+        <ValidationMessage For="() => Model.SuperficieHa" />
     </div>
 
     <div class="form-field">
         <label for="limites">Límites</label>
         <InputText id="limites" @bind-Value="Model.Limites" />
+        <ValidationMessage For="() => Model.Limites" />
     </div>
 
     <div class="form-field">
@@ -40,7 +44,9 @@
     </div>
 
     <div class="form-actions">
-        <button class="primary-button" type="submit">Guardar</button>
+        <button class="primary-button" type="submit" disabled="@enviando">
+            @(enviando ? "Guardando…" : "Guardar")
+        </button>
         <button type="button" @onclick="HandleCancel">Cancelar</button>
     </div>
 </EditForm>
@@ -59,7 +65,28 @@
     [Parameter]
     public EventCallback OnCancel { get; set; }
 
-    private Task HandleValidSubmit() => OnValidSubmit.InvokeAsync(Model);
+    private bool enviando;
+
+    private async Task HandleValidSubmit()
+    {
+        if (enviando)
+        {
+            return;
+        }
+
+        enviando = true;
+
+        try
+        {
+            await OnValidSubmit.InvokeAsync(Model);
+        }
+        finally
+        {
+            enviando = false;
+        }
+    }
+
+    private Task EnfocarError() => EnfocarPrimerErrorAsync("potrero-form");
 
     private Task HandleCancel() => OnCancel.InvokeAsync();
 }

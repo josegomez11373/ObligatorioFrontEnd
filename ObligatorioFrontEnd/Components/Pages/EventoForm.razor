@@ -1,6 +1,7 @@
 @using Microsoft.AspNetCore.Components.Forms
 @using ObligatorioFrontEnd.Api.Contratos
 @using ObligatorioFrontEnd.Models
+@inherits FormularioBase
 
 @inject IAuthService Auth
 
@@ -10,9 +11,8 @@
     Las imágenes se leen en memoria y se envían luego con ServicioFotografiasApi.
 *@
 
-<EditForm Model="Model" OnValidSubmit="HandleValidSubmit">
+<EditForm id="evento-form" Model="Model" OnValidSubmit="HandleValidSubmit" OnInvalidSubmit="EnfocarError">
     <DataAnnotationsValidator />
-    <ValidationSummary />
 
     <div class="form-field">
         <label for="campana-potrero">Campaña y potrero</label>
@@ -49,8 +49,9 @@
     </div>
 
     <div class="form-field">
-        <label for="descripcion">Descripción</label>
-        <InputTextArea id="descripcion" @bind-Value="Model.Descripcion" rows="3" />
+        <label for="descripcion">Descripción <span class="required-mark" aria-hidden="true">*</span></label>
+        <InputTextArea id="descripcion" @bind-Value="Model.Descripcion" rows="3" aria-required="true" />
+        <ValidationMessage For="() => Model.Descripcion" />
     </div>
 
     <div class="form-field">
@@ -106,7 +107,9 @@
     </div>
 
     <div class="form-actions">
-        <button class="primary-button" type="submit">Guardar</button>
+        <button class="primary-button" type="submit" disabled="@enviando">
+            @(enviando ? "Guardando…" : "Guardar")
+        </button>
         <button type="button" @onclick="HandleCancel">Cancelar</button>
     </div>
 </EditForm>
@@ -161,6 +164,28 @@
         Model.Fotos = uploads;
     }
 
-    private Task HandleValidSubmit() => OnValidSubmit.InvokeAsync(Model);
+    private bool enviando;
+
+    private async Task HandleValidSubmit()
+    {
+        if (enviando)
+        {
+            return;
+        }
+
+        enviando = true;
+
+        try
+        {
+            await OnValidSubmit.InvokeAsync(Model);
+        }
+        finally
+        {
+            enviando = false;
+        }
+    }
+
+    private Task EnfocarError() => EnfocarPrimerErrorAsync("evento-form");
+
     private Task HandleCancel() => OnCancel.InvokeAsync();
 }

@@ -54,7 +54,7 @@
                 </InputSelect>
             </div>
             <div class="form-field compact-field">
-                <label for="filtro-historial">Filtrar</label>
+                <label for="filtro-historial">Tipo de registro</label>
                 <select id="filtro-historial" @bind="filter">
                     <option value="">Todo</option>
                     <option value="Evento">Solo eventos</option>
@@ -68,7 +68,7 @@
             var entries = Entries.ToList();
             if (cargando && entries.Count == 0)
             {
-                <p>Cargando...</p>
+                <p class="muted" role="status">Cargando registros…</p>
             }
             else if (!entries.Any())
             {
@@ -116,6 +116,10 @@
                     }
                 </ol>
             }
+        }
+        else
+        {
+            <p class="report-empty">Elegí una campaña para ver su historial cronológico.</p>
         }
     </section>
 </RoleGuard>

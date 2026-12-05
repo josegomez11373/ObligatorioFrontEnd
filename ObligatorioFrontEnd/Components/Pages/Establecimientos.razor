@@ -40,7 +40,7 @@
         @* Listado acotado a la empresa activa. *@
         @if (cargando && establecimientos is null)
         {
-            <p>Cargando...</p>
+            <p class="loading-state" role="status">Cargando…</p>
         }
         else if (establecimientos is null || !establecimientos.Any())
         {
@@ -51,7 +51,7 @@
             <div class="table-wrap">
                 <table class="table">
                     <thead>
-                        <tr><th>Empresa</th><th>Nombre</th><th>Superficie (ha)</th><th>Estado</th><th></th></tr>
+                        <tr><th scope="col">Empresa</th><th scope="col">Nombre</th><th scope="col">Superficie (ha)</th><th scope="col">Estado</th><th scope="col"></th></tr>
                     </thead>
                     <tbody>
                         @foreach (var establecimiento in establecimientos)
@@ -60,14 +60,16 @@
                                 <td>@establecimiento.EmpresaNombre</td>
                                 <td>@establecimiento.Nombre</td>
                                 <td>@(establecimiento.SuperficieHa?.ToString("G") ?? "—")</td>
-                                <td>@(establecimiento.Activo ? "Activo" : "Desactivado")</td>
+                                <td><EstadoBadge Activo="establecimiento.Activo" /></td>
                                 <td class="actions">
                                     @if (CanManage)
                                     {
                                         <button type="button" @onclick="() => EditEstablecimiento(establecimiento.Id)">Editar</button>
                                         @if (establecimiento.Activo)
                                         {
-                                            <button type="button" class="destructive" @onclick="() => Deactivate(establecimiento.Id)">Desactivar</button>
+                                            <ConfirmarAccion Accion="desactivar"
+                                                             Entidad="@establecimiento.Nombre"
+                                                             OnConfirm="() => Deactivate(establecimiento.Id)" />
                                         }
                                     }
                                 </td>

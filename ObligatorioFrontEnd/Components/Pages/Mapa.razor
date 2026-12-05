@@ -126,9 +126,10 @@
                                     </button>
                                     @if (coordenadas.ContainsKey(establecimiento.Id))
                                     {
-                                        <button type="button" class="destructive" @onclick="() => QuitarUbicacionAsync(establecimiento)">
-                                            Quitar
-                                        </button>
+                                        <ConfirmarAccion Etiqueta="Quitar"
+                                                         Accion="quitar"
+                                                         Entidad="@establecimiento.Nombre"
+                                                         OnConfirm="() => QuitarUbicacionAsync(establecimiento)" />
                                     }
                                 }
                             </div>

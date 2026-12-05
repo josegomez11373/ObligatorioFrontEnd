@@ -96,7 +96,7 @@
 
         @if (cargando && entries.Count == 0)
         {
-            <p>Cargando...</p>
+            <p class="loading-state" role="status">Cargando…</p>
         }
         else if (!entries.Any())
         {
@@ -105,9 +105,11 @@
         else
         {
             @* Tabla de registros con detalle expandible (antes/después). *@
+            <p class="table-hint">Deslizá para ver más columnas.</p>
+            <div class="table-wrap">
             <table class="table">
                 <thead>
-                    <tr><th>Fecha</th><th>Actor</th><th>Entidad</th><th>Acción</th><th>Empresa</th><th>Detalle</th></tr>
+                    <tr><th scope="col">Fecha</th><th scope="col">Actor</th><th scope="col">Entidad</th><th scope="col">Acción</th><th scope="col">Empresa</th><th scope="col">Detalle</th></tr>
                 </thead>
                 <tbody>
                     @foreach (var entry in entries)
@@ -136,6 +138,7 @@
                     }
                 </tbody>
             </table>
+            </div>
 
             <div class="form-actions pagination">
                 @* Paginación del lado de la API: se pide una página por vez. *@

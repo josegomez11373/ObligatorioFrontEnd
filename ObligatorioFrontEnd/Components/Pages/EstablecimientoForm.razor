@@ -1,14 +1,14 @@
 @using ObligatorioFrontEnd.Api.Contratos
 @using ObligatorioFrontEnd.Models
+@inherits FormularioBase
 
 @* Formulario: EstablecimientoForm. Pertenece siempre a la empresa activa. *@
 
-<EditForm Model="Model" OnValidSubmit="HandleValidSubmit">
+<EditForm id="establecimiento-form" Model="Model" OnValidSubmit="HandleValidSubmit" OnInvalidSubmit="EnfocarError">
     <DataAnnotationsValidator />
-    <ValidationSummary />
 
     <div class="form-field">
-        <label for="empresa">Empresa</label>
+        <label for="empresa">Empresa <span class="required-mark" aria-hidden="true">*</span></label>
         <InputSelect id="empresa" @bind-Value="Model.EmpresaId" disabled="true">
             <option value="@Guid.Empty">Seleccioná una empresa...</option>
             @foreach (var org in Empresas)
@@ -17,26 +17,31 @@
             }
         </InputSelect>
         <p class="field-help">Los establecimientos se crean en la empresa activa.</p>
+        <ValidationMessage For="() => Model.EmpresaId" />
     </div>
 
     <div class="form-field">
-        <label for="nombre">Nombre</label>
-        <InputText id="nombre" @bind-Value="Model.Nombre" />
+        <label for="nombre">Nombre <span class="required-mark" aria-hidden="true">*</span></label>
+        <InputText id="nombre" @bind-Value="Model.Nombre" aria-required="true" />
+        <ValidationMessage For="() => Model.Nombre" />
     </div>
 
     <div class="form-field">
         <label for="sup">Superficie (ha)</label>
         <InputNumber id="sup" @bind-Value="Model.SuperficieHa" />
+        <ValidationMessage For="() => Model.SuperficieHa" />
     </div>
 
     <div class="form-field">
         <label for="ubicacion">Ubicación</label>
         <InputText id="ubicacion" @bind-Value="Model.Ubicacion" />
+        <ValidationMessage For="() => Model.Ubicacion" />
     </div>
 
     <div class="form-field">
         <label for="responsables">Responsables</label>
         <InputText id="responsables" @bind-Value="Model.Responsables" />
+        <ValidationMessage For="() => Model.Responsables" />
     </div>
 
     <div class="form-field">
@@ -46,7 +51,9 @@
     </div>
 
     <div class="form-actions">
-        <button class="primary-button" type="submit">Guardar</button>
+        <button class="primary-button" type="submit" disabled="@enviando">
+            @(enviando ? "Guardando…" : "Guardar")
+        </button>
         <button type="button" @onclick="HandleCancel">Cancelar</button>
     </div>
 </EditForm>
@@ -65,7 +72,28 @@
     [Parameter]
     public EventCallback OnCancel { get; set; }
 
-    private Task HandleValidSubmit() => OnValidSubmit.InvokeAsync(Model);
+    private bool enviando;
+
+    private async Task HandleValidSubmit()
+    {
+        if (enviando)
+        {
+            return;
+        }
+
+        enviando = true;
+
+        try
+        {
+            await OnValidSubmit.InvokeAsync(Model);
+        }
+        finally
+        {
+            enviando = false;
+        }
+    }
+
+    private Task EnfocarError() => EnfocarPrimerErrorAsync("establecimiento-form");
 
     private Task HandleCancel() => OnCancel.InvokeAsync();
 }

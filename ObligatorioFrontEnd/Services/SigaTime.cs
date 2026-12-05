@@ -26,7 +26,7 @@ public static class SigaTime
         return TimeZoneInfo.ConvertTimeFromUtc(utc, Montevideo);
     }
 
-    public static string Format(DateTime value, string format = "g") => ToLocal(value).ToString(format);
+    public static string Format(DateTime value, string format = "dd/MM/yyyy HH:mm") => ToLocal(value).ToString(format);
 
     private static TimeZoneInfo ResolveTimeZone()
     {

@@ -98,7 +98,7 @@
 
         @if (cargando && eventos.Count == 0)
         {
-            <p>Cargando...</p>
+            <p class="loading-state" role="status">Cargando…</p>
         }
         else if (!Filtered.Any())
         {
@@ -106,9 +106,11 @@
         }
         else
         {
+            <p class="table-hint">Deslizá para ver más columnas.</p>
+            <div class="table-wrap">
             <table class="table">
                 <thead>
-                    <tr><th>Fecha</th><th>Tipo</th><th>Campaña / potrero</th><th>Autor</th><th>Fotos</th><th>Estado</th><th></th></tr>
+                    <tr><th scope="col">Fecha</th><th scope="col">Tipo</th><th scope="col">Campaña / potrero</th><th scope="col">Autor</th><th scope="col">Fotos</th><th scope="col">Estado</th><th scope="col"></th></tr>
                 </thead>
                 <tbody>
                     @foreach (var evento in Filtered)
@@ -119,7 +121,7 @@
                             <td>@ContextoTexto(evento.CampanaPotreroId)</td>
                             <td>@(evento.RegistradoPor ?? "—")</td>
                             <td>@evento.Fotografias.Count</td>
-                            <td>@evento.Estado</td>
+                            <td><EstadoBadge Evento="evento.Estado" /></td>
                             <td class="actions">
                                 <button @onclick="() => VerEvento(evento.Id)">Ver</button>
                                 @if (Auth.CanManage(SigaModule.Eventos) && evento.Estado == EstadoEvento.Registrado)
@@ -132,6 +134,7 @@
                     }
                 </tbody>
             </table>
+            </div>
         }
 
         @if (anularId is Guid anularEventoId)
@@ -171,7 +174,7 @@
             <div class="card-header">
                 <div>
                     <h2>@selectedEvento.Descripcion</h2>
-                    <p class="muted">@selectedEvento.Fecha.ToString("dd/MM/yyyy") · @ContextoTexto(selectedEvento.CampanaPotreroId) · @selectedEvento.Estado</p>
+                    <p class="muted">@selectedEvento.Fecha.ToString("dd/MM/yyyy") · @ContextoTexto(selectedEvento.CampanaPotreroId) · <EstadoBadge Evento="selectedEvento.Estado" /></p>
                     @if (!string.IsNullOrWhiteSpace(selectedEvento.Ubicacion))
                     {
                         <p class="muted">Ubicación: @selectedEvento.Ubicacion</p>

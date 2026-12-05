@@ -30,7 +30,7 @@
 
 @if (cargando && Dashboard.Campanas == 0 && Dashboard.Eventos == 0 && Dashboard.Tareas == 0)
 {
-    <p>Cargando indicadores...</p>
+    <p class="muted" role="status">Cargando indicadores…</p>
 }
 else if (Dashboard.Campanas == 0 && Dashboard.Eventos == 0 && Dashboard.Tareas == 0)
 {
@@ -47,17 +47,17 @@ else
         <article>
             <span class="status-icon">@Dashboard.CampanasActivas</span>
             <h2>Campañas activas</h2>
-            <p>@Dashboard.Campanas campañas en total · @Dashboard.CampanasCerradas cerradas.</p>
+            <p>@Textos.Cantidad(Dashboard.Campanas, "campaña", "campañas") en total · @Textos.Cantidad(Dashboard.CampanasCerradas, "cerrada", "cerradas").</p>
         </article>
         <article>
             <span class="status-icon">@Dashboard.EventosRegistrados</span>
             <h2>Eventos registrados</h2>
-            <p>@Dashboard.Eventos eventos · @Dashboard.EventosAnulados anulados.</p>
+            <p>@Textos.Cantidad(Dashboard.Eventos, "evento", "eventos") · @Textos.Cantidad(Dashboard.EventosAnulados, "anulado", "anulados").</p>
         </article>
         <article>
             <span class="status-icon">@Dashboard.TareasPendientes</span>
             <h2>Tareas pendientes</h2>
-            <p>@Dashboard.TareasRealizadas realizadas · @Dashboard.TareasVerificadas verificadas.</p>
+            <p>@Textos.Cantidad(Dashboard.TareasRealizadas, "realizada", "realizadas") · @Textos.Cantidad(Dashboard.TareasVerificadas, "verificada", "verificadas").</p>
         </article>
         <article>
             <span class="status-icon metric-currency">@Dashboard.CostoTareas.ToString("C")</span>

@@ -3,6 +3,7 @@
 @inject IAuthService Auth
 @inject IContextoEmpresa Contexto
 @inject NavigationManager Navigation
+@inject IWebHostEnvironment Env
 
 @*
     Página: Iniciar sesión (/login)
@@ -39,7 +40,19 @@
                 </div>
                 <div class="form-field">
                     <label for="password">Contraseña</label>
-                    <InputText id="password" type="password" autocomplete="current-password" @bind-Value="form.Password" />
+                    <div class="password-field">
+                        <InputText id="password"
+                                   @key="mostrarContrasena"
+                                   type="@(mostrarContrasena ? "text" : "password")"
+                                   autocomplete="current-password"
+                                   @bind-Value="form.Password" />
+                        <button type="button"
+                                class="password-toggle"
+                                @onclick="() => mostrarContrasena = !mostrarContrasena"
+                                aria-label="@(mostrarContrasena ? "Ocultar contraseña" : "Mostrar contraseña")">
+                            @(mostrarContrasena ? "Ocultar" : "Mostrar")
+                        </button>
+                    </div>
                 </div>
                 @if (!string.IsNullOrWhiteSpace(error))
                 {
@@ -49,6 +62,12 @@
                     @(submitting ? "Ingresando..." : "Ingresar a SIGA") <span>→</span>
                 </button>
             </EditForm>
+
+            <p class="login-help">¿No podés entrar? Pedile a un administrador que restablezca tu contraseña desde <strong>Usuarios</strong>.</p>
+            @if (Env.IsDevelopment())
+            {
+                <p class="login-demo">Acceso demo: <strong>admin@siga.demo</strong> · contraseña <strong>siga2026</strong></p>
+            }
         </div>
     </section>
 </main>
@@ -57,6 +76,7 @@
     private readonly LoginForm form = new();
     private string? error;
     private bool submitting;
+    private bool mostrarContrasena;
 
     protected override void OnInitialized()
     {

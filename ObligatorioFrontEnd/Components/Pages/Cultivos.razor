@@ -43,7 +43,7 @@
         @* Catálogo de la empresa activa; los inactivos se muestran atenuados. *@
         @if (cargando && cultivos.Count == 0)
         {
-            <p>Cargando...</p>
+            <p class="loading-state" role="status">Cargando…</p>
         }
         else if (!cultivos.Any())
         {
@@ -54,7 +54,7 @@
             <div class="table-wrap">
                 <table class="table">
                     <thead>
-                        <tr><th>Nombre</th><th>Empresa</th><th>Estado</th><th></th></tr>
+                        <tr><th scope="col">Nombre</th><th scope="col">Empresa</th><th scope="col">Estado</th><th scope="col"></th></tr>
                     </thead>
                     <tbody>
                         @foreach (var cultivo in cultivos)
@@ -62,14 +62,16 @@
                             <tr class="@(cultivo.Activo ? null : "row-muted")">
                                 <td>@cultivo.Nombre</td>
                                 <td>@(Contexto.EmpresaActiva?.Nombre ?? "—")</td>
-                                <td>@(cultivo.Activo ? "Activo" : "Desactivado")</td>
+                                <td><EstadoBadge Activo="cultivo.Activo" /></td>
                                 <td class="actions">
                                     @if (CanManage)
                                     {
                                         <button type="button" @onclick="() => Editar(cultivo)">Editar</button>
                                         @if (cultivo.Activo)
                                         {
-                                            <button type="button" class="destructive" @onclick="() => Deactivate(cultivo.Id)">Desactivar</button>
+                                            <ConfirmarAccion Accion="desactivar"
+                                                             Entidad="@cultivo.Nombre"
+                                                             OnConfirm="() => Deactivate(cultivo.Id)" />
                                         }
                                     }
                                 </td>
@@ -88,8 +90,9 @@
                 <DataAnnotationsValidator />
                 <ValidationSummary />
                 <div class="form-field">
-                    <label for="cultivo-nombre">Nombre</label>
-                    <InputText id="cultivo-nombre" @bind-Value="model.Nombre" />
+                    <label for="cultivo-nombre">Nombre <span class="required-mark" aria-hidden="true">*</span></label>
+                    <InputText id="cultivo-nombre" @bind-Value="model.Nombre" aria-required="true" />
+                    <ValidationMessage For="() => model.Nombre" />
                 </div>
                 <div class="form-field">
                     <label class="checkbox-item">

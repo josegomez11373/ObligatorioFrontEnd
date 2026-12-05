@@ -1,5 +1,6 @@
 @using ObligatorioFrontEnd.Api.Contratos
 @using ObligatorioFrontEnd.Models
+@inherits FormularioBase
 
 @*
     Formulario: CampanaForm
@@ -7,12 +8,11 @@
     La empresa es fija (la activa) y los potreros solo se eligen al crear.
 *@
 
-<EditForm Model="Model" OnValidSubmit="HandleValidSubmit">
+<EditForm id="campana-form" Model="Model" OnValidSubmit="HandleValidSubmit" OnInvalidSubmit="EnfocarError">
     <DataAnnotationsValidator />
-    <ValidationSummary />
 
     <div class="form-field">
-        <label for="empresa">Empresa</label>
+        <label for="empresa">Empresa <span class="required-mark" aria-hidden="true">*</span></label>
         <InputSelect id="empresa" @bind-Value="Model.EmpresaId" disabled="true">
             <option value="@Guid.Empty">Seleccioná una empresa...</option>
             @foreach (var empresa in Empresas)
@@ -21,15 +21,17 @@
             }
         </InputSelect>
         <p class="field-help">La campaña pertenece a la empresa activa.</p>
+        <ValidationMessage For="() => Model.EmpresaId" />
     </div>
 
     <div class="form-field">
-        <label for="nombre">Nombre</label>
-        <InputText id="nombre" @bind-Value="Model.Nombre" />
+        <label for="nombre">Nombre <span class="required-mark" aria-hidden="true">*</span></label>
+        <InputText id="nombre" @bind-Value="Model.Nombre" aria-required="true" />
+        <ValidationMessage For="() => Model.Nombre" />
     </div>
 
     <div class="form-field">
-        <label for="cultivo">Cultivo</label>
+        <label for="cultivo">Cultivo <span class="required-mark" aria-hidden="true">*</span></label>
         <InputSelect id="cultivo" @bind-Value="Model.CultivoId">
             <option value="@Guid.Empty">Seleccioná un cultivo...</option>
             @foreach (var cultivo in CultivosDisponibles)
@@ -37,16 +39,19 @@
                 <option value="@cultivo.Id">@cultivo.Nombre</option>
             }
         </InputSelect>
+        <ValidationMessage For="() => Model.CultivoId" />
     </div>
 
     <div class="date-grid">
         <div class="form-field">
-            <label for="inicio">Inicio</label>
-            <InputDate id="inicio" @bind-Value="Model.FechaInicio" />
+            <label for="inicio">Inicio <span class="required-mark" aria-hidden="true">*</span></label>
+            <InputDate id="inicio" @bind-Value="Model.FechaInicio" aria-required="true" />
+            <ValidationMessage For="() => Model.FechaInicio" />
         </div>
         <div class="form-field">
             <label for="fin">Fin</label>
             <InputDate id="fin" @bind-Value="Model.FechaFin" />
+            <ValidationMessage For="() => Model.FechaFin" />
         </div>
     </div>
 
@@ -94,7 +99,9 @@
     </fieldset>
 
     <div class="form-actions">
-        <button class="primary-button" type="submit">Guardar</button>
+        <button class="primary-button" type="submit" disabled="@enviando">
+            @(enviando ? "Guardando…" : "Guardar")
+        </button>
         <button type="button" @onclick="HandleCancel">Cancelar</button>
     </div>
 </EditForm>
@@ -147,7 +154,28 @@
         }
     }
 
-    private Task HandleValidSubmit() => OnValidSubmit.InvokeAsync(Model);
+    private bool enviando;
+
+    private async Task HandleValidSubmit()
+    {
+        if (enviando)
+        {
+            return;
+        }
+
+        enviando = true;
+
+        try
+        {
+            await OnValidSubmit.InvokeAsync(Model);
+        }
+        finally
+        {
+            enviando = false;
+        }
+    }
+
+    private Task EnfocarError() => EnfocarPrimerErrorAsync("campana-form");
 
     private Task HandleCancel() => OnCancel.InvokeAsync();
 }

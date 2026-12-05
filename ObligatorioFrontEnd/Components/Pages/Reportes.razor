@@ -1,11 +1,12 @@
 @page "/reportes"
-@implements IDisposable
+@implements IAsyncDisposable
 @inject IServicioReportes ReportService
 @inject IServicioCampanas CampanaService
 @inject IServicioEmpresas EmpresaService
 @inject IServicioEstablecimientos EstablecimientoService
 @inject IServicioPotreros PotreroService
 @inject NotificadorDatos Notificador
+@inject IJSRuntime JS
 
 @using ObligatorioFrontEnd.Api.Contratos
 @using ObligatorioFrontEnd.Models
@@ -28,7 +29,7 @@
         </div>
         <button class="primary-button primary-button--inline report-create-button" type="button" @onclick="OpenFilters" aria-haspopup="dialog" aria-expanded="@filtersOpen">
             <span aria-hidden="true">+</span>
-            @(HasAppliedFilters ? "Editar filtros" : "Crear reporte")
+            @(HasAppliedFilters ? "Editar filtros" : "Filtrar reportes")
         </button>
     </section>
 
@@ -57,9 +58,9 @@
 
     <section class="dashboard-grid" aria-label="Resumen del período">
         @* Indicadores generales calculados con los filtros aplicados. *@
-        <article><span class="status-icon">@Dashboard.Campanas</span><h2>Campañas</h2><p>@Dashboard.CampanasActivas activas · @Dashboard.CampanasCerradas cerradas.</p></article>
-        <article><span class="status-icon">@Dashboard.Eventos</span><h2>Eventos</h2><p>@Dashboard.EventosRegistrados registrados · @Dashboard.EventosAnulados anulados.</p></article>
-        <article><span class="status-icon">@Dashboard.Tareas</span><h2>Tareas</h2><p>@Dashboard.TareasPendientes pendientes · @Dashboard.TareasVerificadas verificadas.</p></article>
+        <article><span class="status-icon">@Dashboard.Campanas</span><h2>Campañas</h2><p>@Textos.Cantidad(Dashboard.CampanasActivas, "activa", "activas") · @Textos.Cantidad(Dashboard.CampanasCerradas, "cerrada", "cerradas").</p></article>
+        <article><span class="status-icon">@Dashboard.Eventos</span><h2>Eventos</h2><p>@Textos.Cantidad(Dashboard.EventosRegistrados, "registrado", "registrados") · @Textos.Cantidad(Dashboard.EventosAnulados, "anulado", "anulados").</p></article>
+        <article><span class="status-icon">@Dashboard.Tareas</span><h2>Tareas</h2><p>@Textos.Cantidad(Dashboard.TareasPendientes, "pendiente", "pendientes") · @Textos.Cantidad(Dashboard.TareasVerificadas, "verificada", "verificadas").</p></article>
         <article><span class="status-icon">@Dashboard.CostoTareas.ToString("C")</span><h2>Costos</h2><p>Costo acumulado de las tareas filtradas (sin anuladas).</p></article>
         <article><span class="status-icon">@Dashboard.RecursosUtilizados</span><h2>Recursos</h2><p>Insumos y maquinaria asociados a tareas.</p></article>
         <article><span class="status-icon">@Dashboard.TareasRealizadas</span><h2>Realizadas</h2><p>Tareas realizadas pendientes o completadas de verificación.</p></article>
@@ -76,15 +77,18 @@
             </div>
             <nav class="report-tabs" role="tablist" aria-label="Elegir reporte">
                 @* Las pestañas se generan desde ReportTabs (catálogo único de reportes). *@
-                @foreach (var tab in ReportTabs)
+                @for (var indice = 0; indice < ReportTabs.Length; indice++)
                 {
+                    var tab = ReportTabs[indice];
                     <button type="button"
                             id="report-tab-@tab.Id"
                             class="report-tab @(tab.Id == activeReport ? "is-active" : null)"
                             role="tab"
+                            tabindex="@(tab.Id == activeReport ? "0" : "-1")"
                             aria-selected="@(tab.Id == activeReport ? "true" : "false")"
                             aria-controls="report-panel"
-                            @onclick="() => SelectReport(tab.Id)">
+                            @onclick="() => SelectReport(tab.Id)"
+                            @onkeydown="args => HandleTabKeyAsync(args, indice)">
                          <span class="report-tab__number" aria-hidden="true">@tab.Number</span>
                          <span class="report-tab__label">@tab.Label</span>
                     </button>
@@ -118,7 +122,7 @@
                     {
                         <div class="report-table-wrap">
                             <table class="table">
-                                <thead><tr><th>Fecha</th><th>Tipo</th><th>Potrero</th><th>Descripción</th><th>Actor</th><th>Origen</th><th>Costo</th></tr></thead>
+                                <thead><tr><th scope="col">Fecha</th><th scope="col">Tipo</th><th scope="col">Potrero</th><th scope="col">Descripción</th><th scope="col">Actor</th><th scope="col">Origen</th><th scope="col">Costo</th></tr></thead>
                                 <tbody>
                                     @foreach (var row in Dashboard.LineaDeTiempo)
                                     {
@@ -139,7 +143,7 @@
                     {
                         <div class="report-table-wrap">
                             <table class="table">
-                                <thead><tr><th>Tipo</th><th>Potrero</th><th>Cantidad</th><th>Última detección</th></tr></thead>
+                                <thead><tr><th scope="col">Tipo</th><th scope="col">Potrero</th><th scope="col">Cantidad</th><th scope="col">Última detección</th></tr></thead>
                                 <tbody>
                                     @foreach (var row in Dashboard.ProblemasDetectados)
                                     {
@@ -160,7 +164,7 @@
                     {
                         <div class="report-table-wrap">
                             <table class="table">
-                                <thead><tr><th>Fecha</th><th>Tipo</th><th>Potrero</th><th>Autor</th><th>Estado</th></tr></thead>
+                                <thead><tr><th scope="col">Fecha</th><th scope="col">Tipo</th><th scope="col">Potrero</th><th scope="col">Autor</th><th scope="col">Estado</th></tr></thead>
                                 <tbody>
                                     @foreach (var row in Dashboard.EventosConAutor)
                                     {
@@ -181,7 +185,7 @@
                     {
                         <div class="report-table-wrap">
                             <table class="table">
-                                <thead><tr><th>Fecha</th><th>Evento</th><th>Tarea</th><th>Potrero</th><th>Estado</th><th>Resultado</th><th>Costo</th></tr></thead>
+                                <thead><tr><th scope="col">Fecha</th><th scope="col">Evento</th><th scope="col">Tarea</th><th scope="col">Potrero</th><th scope="col">Estado</th><th scope="col">Resultado</th><th scope="col">Costo</th></tr></thead>
                                 <tbody>
                                     @foreach (var row in Dashboard.TareasDeRespuesta)
                                     {
@@ -202,7 +206,7 @@
                     {
                         <div class="report-table-wrap">
                             <table class="table">
-                                <thead><tr><th>Tipo</th><th>Recurso</th><th>Unidad</th><th>Cantidad</th><th>Costo</th></tr></thead>
+                                <thead><tr><th scope="col">Tipo</th><th scope="col">Recurso</th><th scope="col">Unidad</th><th scope="col">Cantidad</th><th scope="col">Costo</th></tr></thead>
                                 <tbody>
                                     @foreach (var row in Dashboard.RecursosDetalle)
                                     {
@@ -223,7 +227,7 @@
                     {
                         <div class="report-table-wrap">
                             <table class="table">
-                                <thead><tr><th>Campaña</th><th>Empresa</th><th>Tareas</th><th>Anuladas</th><th>Insumos</th><th>Maquinaria</th><th>Total</th></tr></thead>
+                                <thead><tr><th scope="col">Campaña</th><th scope="col">Empresa</th><th scope="col">Tareas</th><th scope="col">Anuladas</th><th scope="col">Insumos</th><th scope="col">Maquinaria</th><th scope="col">Total</th></tr></thead>
                                 <tbody>
                                     @foreach (var row in Dashboard.CostosPorCampana)
                                     {
@@ -244,7 +248,7 @@
                     {
                         <div class="report-table-wrap">
                             <table class="table">
-                                <thead><tr><th>Tratamiento</th><th>Total</th><th>Resueltas</th><th>Efectividad</th><th>Costo promedio</th></tr></thead>
+                                <thead><tr><th scope="col">Tratamiento</th><th scope="col">Total</th><th scope="col">Resueltas</th><th scope="col">Efectividad</th><th scope="col">Costo promedio</th></tr></thead>
                                 <tbody>
                                     @foreach (var row in Dashboard.Tratamientos)
                                     {
@@ -265,7 +269,7 @@
                     {
                         <div class="report-table-wrap">
                             <table class="table">
-                                <thead><tr><th>Establecimiento</th><th>Potrero</th><th>Eventos</th><th>Tipos frecuentes</th></tr></thead>
+                                <thead><tr><th scope="col">Establecimiento</th><th scope="col">Potrero</th><th scope="col">Eventos</th><th scope="col">Tipos frecuentes</th></tr></thead>
                                 <tbody>
                                     @foreach (var row in Dashboard.ZonasProblematicas)
                                     {
@@ -286,7 +290,7 @@
                     {
                         <div class="report-table-wrap">
                             <table class="table">
-                                <thead><tr><th>Campaña</th><th>Estado</th><th>Potreros</th><th>Eventos</th><th>Tareas</th><th>Costo</th></tr></thead>
+                                <thead><tr><th scope="col">Campaña</th><th scope="col">Estado</th><th scope="col">Potreros</th><th scope="col">Eventos</th><th scope="col">Tareas</th><th scope="col">Costo</th></tr></thead>
                                 <tbody>
                                     @foreach (var row in Dashboard.CampanasDetalle)
                                     {
@@ -307,7 +311,7 @@
                     {
                         <div class="report-table-wrap">
                             <table class="table">
-                                <thead><tr><th>Tipo</th><th>Cantidad</th></tr></thead>
+                                <thead><tr><th scope="col">Tipo</th><th scope="col">Cantidad</th></tr></thead>
                                 <tbody>
                                     @foreach (var row in Dashboard.EventosPorTipo)
                                     {
@@ -328,7 +332,7 @@
                     {
                         <div class="report-table-wrap">
                             <table class="table">
-                                <thead><tr><th>Tipo</th><th>Cantidad</th><th>Costo</th></tr></thead>
+                                <thead><tr><th scope="col">Tipo</th><th scope="col">Cantidad</th><th scope="col">Costo</th></tr></thead>
                                 <tbody>
                                     @foreach (var row in Dashboard.TareasPorTipo)
                                     {
@@ -349,7 +353,7 @@
                     {
                         <div class="report-table-wrap">
                             <table class="table">
-                                <thead><tr><th>Fecha</th><th>Actor</th><th>Acción</th></tr></thead>
+                                <thead><tr><th scope="col">Fecha</th><th scope="col">Actor</th><th scope="col">Acción</th></tr></thead>
                                 <tbody>
                                     @foreach (var row in Dashboard.ActividadReciente)
                                     {
@@ -369,6 +373,7 @@
         @* Panel de filtros: alcance jerárquico (empresa → establecimiento → potrero) y período. *@
         <div class="report-drawer-backdrop" @onclick="CloseFilters">
             <aside class="report-drawer"
+                   @ref="drawer"
                    role="dialog"
                    aria-modal="true"
                    aria-labelledby="report-drawer-title"
@@ -376,7 +381,7 @@
                 <header class="report-drawer__header">
                     <div>
                         <p class="eyebrow">Configuración</p>
-                         <h2 id="report-drawer-title">@(HasAppliedFilters ? "Editar reporte" : "Crear reporte")</h2>
+                         <h2 id="report-drawer-title">@(HasAppliedFilters ? "Editar filtros" : "Filtrar reportes")</h2>
                         <p class="report-drawer__intro">Elegí el alcance y los filtros. El resumen y los reportes se actualizan al aplicar.</p>
                     </div>
                     <button class="icon-button" type="button" @onclick="CloseFilters" aria-label="Cerrar panel de filtros">×</button>
@@ -521,6 +526,9 @@
     private bool cargando;
     private string? error;
     private string activeReport = "potrero";
+    private ElementReference drawer;
+    private bool drawerAbierto;
+    private IJSObjectReference? focoModulo;
 
     private ReportTab CurrentReport => ReportTabs.First(tab => tab.Id == activeReport);
 
@@ -614,6 +622,34 @@
     private IEnumerable<CampanaDto> CampanasDisponibles => campanas
         .Where(item => !DraftEmpresaId.HasValue || item.EmpresaId == DraftEmpresaId);
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // El panel de filtros atrapa el foco, cierra con Escape y lo devuelve al abrirse/cerrarse.
+        try
+        {
+            if (filtersOpen && !drawerAbierto)
+            {
+                drawerAbierto = true;
+                focoModulo ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/foco-panel.js");
+                await focoModulo.InvokeVoidAsync("iniciar", drawer, ".report-drawer__header .icon-button");
+            }
+            else if (!filtersOpen && drawerAbierto)
+            {
+                drawerAbierto = false;
+
+                if (focoModulo is not null)
+                {
+                    await focoModulo.InvokeVoidAsync("soltar");
+                    await focoModulo.InvokeVoidAsync("cerrar");
+                }
+            }
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException)
+        {
+            // Sin circuito no hay foco que manejar.
+        }
+    }
+
     protected override async Task OnInitializedAsync()
     {
         // Primero los catálogos (alimentan los selectores) y después el tablero.
@@ -639,6 +675,44 @@
     }
 
     private void SelectReport(string id) => activeReport = id;
+
+    /// <summary>
+    /// Navegación APG de pestañas: flechas, Home y End mueven la pestaña activa y
+    /// el foco. Solo la activa queda en el orden de tabulación (roving tabindex).
+    /// </summary>
+    private async Task HandleTabKeyAsync(KeyboardEventArgs args, int indice)
+    {
+        var total = ReportTabs.Length;
+        var destino = args.Key switch
+        {
+            "ArrowRight" => (indice + 1) % total,
+            "ArrowLeft" => (indice - 1 + total) % total,
+            "Home" => 0,
+            "End" => total - 1,
+            _ => -1
+        };
+
+        if (destino < 0 || destino == indice)
+        {
+            return;
+        }
+
+        activeReport = ReportTabs[destino].Id;
+        await EnfocarTabAsync(activeReport);
+    }
+
+    private async Task EnfocarTabAsync(string id)
+    {
+        try
+        {
+            focoModulo ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/foco-panel.js");
+            await focoModulo.InvokeVoidAsync("enfocar", $"report-tab-{id}");
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException)
+        {
+            // Sin circuito no hay foco que mover.
+        }
+    }
 
     private void OpenFilters()
     {
@@ -736,7 +810,22 @@
     private static TEnum? ParseEnum<TEnum>(string value) where TEnum : struct, Enum =>
         Enum.TryParse<TEnum>(value, out var parsed) ? parsed : null;
 
-    public void Dispose() => Notificador.Cambio -= HandleChanged;
+    public async ValueTask DisposeAsync()
+    {
+        Notificador.Cambio -= HandleChanged;
+
+        if (focoModulo is not null)
+        {
+            try
+            {
+                await focoModulo.DisposeAsync();
+            }
+            catch (Exception exception) when (exception is JSDisconnectedException or ObjectDisposedException or InvalidOperationException)
+            {
+                // Circuito cerrado: nada que liberar del lado del navegador.
+            }
+        }
+    }
 
     private sealed record ReportTab(string Id, string Number, string Label, string Eyebrow, string Title, string Description);
 
