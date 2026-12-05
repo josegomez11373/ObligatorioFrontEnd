@@ -6,8 +6,10 @@
 
 @*
     Layout principal de la aplicación autenticada.
-    Contiene la navegación lateral (oculta módulos sin permiso), el selector de
-    empresa activa, el resumen del usuario y el contenedor de cada página.
+    Contiene la navegación lateral agrupada por área de trabajo (oculta los
+    módulos sin permiso), el selector de empresa activa, el resumen del usuario
+    y el contenedor de cada página. En móvil el sidebar se abre como cajón
+    desde la barra superior; el footer con empresa y sesión sigue disponible.
     Sin sesión redirige a /login.
 *@
 
@@ -17,58 +19,167 @@
 }
 else
 {
-    <div class="siga-shell">
-        <aside class="sidebar">
-            <a class="brand" href="/" aria-label="SIGA inicio">
-                <span class="brand-mark">S</span>
-                <span><strong>SIGA</strong><small>Gestión agropecuaria</small></span>
+    <div class="siga-shell" @onkeydown="HandleKeyDown">
+        <a class="skip-link" href="#main-content">Saltar al contenido</a>
+
+        <header class="mobile-topbar">
+            <button class="nav-toggle"
+                    type="button"
+                    @ref="navToggle"
+                    @onclick="ToggleNav"
+                    aria-expanded="@(navOpen ? "true" : "false")"
+                    aria-controls="app-sidebar"
+                    aria-label="@(navOpen ? "Cerrar menú de navegación" : "Abrir menú de navegación")">
+                <svg class="nav-toggle__icon"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.8"
+                     stroke-linecap="round"
+                     aria-hidden="true"
+                     focusable="false">
+                    @if (navOpen)
+                    {
+                        <path d="M6 6l12 12M18 6L6 18" />
+                    }
+                    else
+                    {
+                        <path d="M4 7h16M4 12h16M4 17h16" />
+                    }
+                </svg>
+            </button>
+
+            <a class="brand brand--compact" href="/" aria-label="SIGA inicio" tabindex="@(navOpen ? "-1" : null)" @onclick="CerrarNavSinFoco">
+                <span class="brand-mark brand-mark--compact">S</span>
+                <span><strong>SIGA</strong></span>
             </a>
 
-            <nav class="main-nav" aria-label="Navegación principal">
+            <span class="mobile-topbar__user" aria-hidden="true">@Auth.CurrentUser.Initials</span>
+        </header>
+
+        <div class="nav-backdrop @(navOpen ? "is-visible" : null)"
+             aria-hidden="true"
+             @onclick="CerrarNav"></div>
+
+        <aside id="app-sidebar"
+               class="sidebar @(navOpen ? "is-open" : null)">
+            <div class="sidebar__bar">
+                <a class="brand" href="/" aria-label="SIGA inicio" @onclick="CerrarNavSinFoco">
+                    <span class="brand-mark">S</span>
+                    <span><strong>SIGA</strong><small>Gestión agropecuaria</small></span>
+                </a>
+                <button class="icon-button nav-close"
+                        type="button"
+                        @ref="navClose"
+                        @onclick="CerrarNav"
+                        aria-label="Cerrar menú de navegación">
+                    <svg viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.8"
+                         stroke-linecap="round"
+                         aria-hidden="true"
+                         focusable="false">
+                        <path d="M6 6l12 12M18 6L6 18" />
+                    </svg>
+                </button>
+            </div>
+
+            <nav class="main-nav" aria-label="Navegación principal" @onclick="CerrarNavSinFoco">
                 @* Cada enlace se muestra solo si el rol puede ver ese módulo. *@
-                <NavLink href="/" Match="NavLinkMatch.All"><span>▦</span> Resumen</NavLink>
-                @if (Auth.CanView(SigaModule.Empresas))
-                {
-                    <NavLink href="/empresas"><span>◫</span> Empresas</NavLink>
-                }
+                <div class="nav-group" role="group" aria-labelledby="nav-group-operacion">
+                    <p class="nav-group__label" id="nav-group-operacion">Operación</p>
+                    <NavLink href="/" Match="NavLinkMatch.All">
+                        <NavIcon Name="resumen" /><span class="nav-label">Resumen</span>
+                    </NavLink>
+                    @if (Auth.CanView(SigaModule.Eventos))
+                    {
+                        <NavLink href="/eventos">
+                            <NavIcon Name="eventos" /><span class="nav-label">Eventos</span>
+                        </NavLink>
+                    }
+                    @if (Auth.CanView(SigaModule.Tareas))
+                    {
+                        <NavLink href="/tareas">
+                            <NavIcon Name="tareas" /><span class="nav-label">Tareas</span>
+                        </NavLink>
+                    }
+                    @if (Auth.CanView(SigaModule.Historial))
+                    {
+                        <NavLink href="/historial">
+                            <NavIcon Name="historial" /><span class="nav-label">Historial</span>
+                        </NavLink>
+                    }
+                </div>
+
                 @if (Auth.CanView(SigaModule.Establecimientos))
                 {
-                    <NavLink href="/establecimientos"><span>⌂</span> Establecimientos</NavLink>
-                    <NavLink href="/potreros"><span>⬚</span> Potreros</NavLink>
-                    <NavLink href="/mapa"><span>◎</span> Mapa</NavLink>
-                    @if (Auth.CanView(SigaModule.Campanas))
-                    {
-                        <NavLink href="/campanas"><span>◌</span> Campañas</NavLink>
-                    }
+                    <div class="nav-group" role="group" aria-labelledby="nav-group-territorio">
+                        <p class="nav-group__label" id="nav-group-territorio">Territorio</p>
+                        <NavLink href="/establecimientos">
+                            <NavIcon Name="establecimientos" /><span class="nav-label">Establecimientos</span>
+                        </NavLink>
+                        <NavLink href="/potreros">
+                            <NavIcon Name="potreros" /><span class="nav-label">Potreros</span>
+                        </NavLink>
+                        <NavLink href="/mapa">
+                            <NavIcon Name="mapa" /><span class="nav-label">Mapa</span>
+                        </NavLink>
+                        @if (Auth.CanView(SigaModule.Campanas))
+                        {
+                            <NavLink href="/campanas">
+                                <NavIcon Name="campanas" /><span class="nav-label">Campañas</span>
+                            </NavLink>
+                        }
+                    </div>
                 }
-                @if (Auth.CanView(SigaModule.Eventos))
-                {
-                    <NavLink href="/eventos"><span>!</span> Eventos</NavLink>
-                }
-                @if (Auth.CanView(SigaModule.Historial))
-                {
-                    <NavLink href="/historial"><span>◷</span> Historial</NavLink>
-                }
-                @if (Auth.CanView(SigaModule.Tareas))
-                {
-                    <NavLink href="/tareas"><span>✓</span> Tareas</NavLink>
-                }
-                @if (Auth.CanView(SigaModule.Catalogos))
-                {
-                    <NavLink href="/cultivos"><span>♧</span> Cultivos</NavLink>
-                    <NavLink href="/catalogos"><span>☷</span> Catálogos</NavLink>
-                }
+
                 @if (Auth.CanView(SigaModule.Reportes))
                 {
-                    <NavLink href="/reportes"><span>▤</span> Reportes</NavLink>
+                    <div class="nav-group" role="group" aria-labelledby="nav-group-analisis">
+                        <p class="nav-group__label" id="nav-group-analisis">Análisis</p>
+                        <NavLink href="/reportes">
+                            <NavIcon Name="reportes" /><span class="nav-label">Reportes</span>
+                        </NavLink>
+                    </div>
                 }
-                @if (Auth.CanView(SigaModule.Usuarios))
+
+                @if (Auth.CanView(SigaModule.Catalogos))
                 {
-                    <NavLink href="/usuarios"><span>♙</span> Usuarios</NavLink>
+                    <div class="nav-group" role="group" aria-labelledby="nav-group-configuracion">
+                        <p class="nav-group__label" id="nav-group-configuracion">Configuración</p>
+                        <NavLink href="/cultivos">
+                            <NavIcon Name="cultivos" /><span class="nav-label">Cultivos</span>
+                        </NavLink>
+                        <NavLink href="/catalogos">
+                            <NavIcon Name="catalogos" /><span class="nav-label">Catálogos</span>
+                        </NavLink>
+                    </div>
                 }
-                @if (Auth.CanView(SigaModule.Auditoria))
+
+                @if (Auth.CanView(SigaModule.Empresas) || Auth.CanView(SigaModule.Usuarios) || Auth.CanView(SigaModule.Auditoria))
                 {
-                    <NavLink href="/auditoria"><span>◉</span> Auditoría</NavLink>
+                    <div class="nav-group" role="group" aria-labelledby="nav-group-administracion">
+                        <p class="nav-group__label" id="nav-group-administracion">Administración</p>
+                        @if (Auth.CanView(SigaModule.Empresas))
+                        {
+                            <NavLink href="/empresas">
+                                <NavIcon Name="empresas" /><span class="nav-label">Empresas</span>
+                            </NavLink>
+                        }
+                        @if (Auth.CanView(SigaModule.Usuarios))
+                        {
+                            <NavLink href="/usuarios">
+                                <NavIcon Name="usuarios" /><span class="nav-label">Usuarios</span>
+                            </NavLink>
+                        }
+                        @if (Auth.CanView(SigaModule.Auditoria))
+                        {
+                            <NavLink href="/auditoria">
+                                <NavIcon Name="auditoria" /><span class="nav-label">Auditoría</span>
+                            </NavLink>
+                        }
+                    </div>
                 }
             </nav>
 
@@ -93,7 +204,7 @@ else
             </div>
         </aside>
 
-        <main class="page-content" style="--section-index: '@IndiceSeccion'">
+        <main id="main-content" class="page-content" tabindex="-1" style="--section-index: '@IndiceSeccion'">
             @Body
         </main>
     </div>
@@ -106,16 +217,124 @@ else
 </div>
 
 @code {
+    private bool navOpen;
+    private bool navEnfocado;
+    private bool restaurarFoco;
+    private ElementReference navToggle;
+    private ElementReference navClose;
+
     protected override void OnInitialized()
     {
         Auth.StateChanged += HandleAuthenticationChanged;
         Auth.Expirada += HandleExpirada;
         Contexto.Cambiada += HandleContextChanged;
+        Navigation.LocationChanged += HandleLocationChanged;
 
         if (!Auth.IsAuthenticated)
         {
             Navigation.NavigateTo("/login", replace: true);
         }
+    }
+
+    /// <summary>
+    /// Al abrir el cajón lleva el foco al botón de cierre para que Escape y el
+    /// recorrido con teclado arranquen dentro del menú. Al cerrarlo por una
+    /// acción del usuario, devuelve el foco a la hamburguesa; si el cierre vino
+    /// de una navegación, no lo fuerza para no pelear con el foco de la página.
+    /// </summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (navOpen && !navEnfocado)
+        {
+            navEnfocado = true;
+
+            try
+            {
+                await navClose.FocusAsync();
+            }
+            catch (InvalidOperationException)
+            {
+                // El circuito se desconectó; el cajón se cerrará con la navegación.
+            }
+        }
+        else if (!navOpen && navEnfocado)
+        {
+            navEnfocado = false;
+
+            if (restaurarFoco)
+            {
+                restaurarFoco = false;
+
+                try
+                {
+                    await navToggle.FocusAsync();
+                }
+                catch (InvalidOperationException)
+                {
+                    // La hamburguesa no está visible en este viewport.
+                }
+            }
+        }
+    }
+
+    private void ToggleNav()
+    {
+        if (navOpen)
+        {
+            CerrarNav();
+        }
+        else
+        {
+            AbrirNav();
+        }
+    }
+
+    private void AbrirNav()
+    {
+        restaurarFoco = false;
+        navOpen = true;
+    }
+
+    private void CerrarNav()
+    {
+        if (!navOpen)
+        {
+            return;
+        }
+
+        restaurarFoco = true;
+        navOpen = false;
+    }
+
+    private void CerrarNavSinFoco()
+    {
+        if (!navOpen)
+        {
+            return;
+        }
+
+        restaurarFoco = false;
+        navOpen = false;
+    }
+
+    private void HandleKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape")
+        {
+            CerrarNav();
+        }
+    }
+
+    private void HandleLocationChanged(object? sender, LocationChangedEventArgs args)
+    {
+        if (!navOpen)
+        {
+            return;
+        }
+
+        restaurarFoco = false;
+        navOpen = false;
+        InvokeAsync(StateHasChanged);
     }
 
     /// <summary>
@@ -145,6 +364,7 @@ else
         "reportes" => "15",
         "usuarios" => "16",
         "auditoria" => "17",
+        "mapa" => "18",
         _ => "—"
     };
 
@@ -179,5 +399,6 @@ else
         Auth.StateChanged -= HandleAuthenticationChanged;
         Auth.Expirada -= HandleExpirada;
         Contexto.Cambiada -= HandleContextChanged;
+        Navigation.LocationChanged -= HandleLocationChanged;
     }
 }
